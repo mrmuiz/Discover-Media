@@ -1,3 +1,22 @@
+## Version 1.4.2.8
+
+A review pass over the whole plugin. Security fixes first, then correctness, then the wording.
+
+- **Security: an update is refused when GitHub gives no checksum.** The installer used to check the file header and size only when the release had no SHA-256 digest, so an older version without one could be installed unchecked. Now the install stops with "Nothing was changed" unless the SHA-256 matches.
+- **Security: the TMDB connection test always checks certificates.** With "Accept self-signed certificates" on (for a local Radarr or Sonarr), the TMDB test also skipped certificate checks, so the API key could go over an unverified connection. TMDB calls now always use normal certificate checking.
+- **Request limit can no longer be passed by sending several requests at once.** The check and the count of a request now happen in one step, so five requests sent together no longer all get through a limit of two. Applies to direct Radarr/Sonarr and Ombi requests, and to requests from the play button.
+- **Decimal separator follows the language.** Czech, Danish, Spanish, French, Italian, Polish, Portuguese (Brazil), Russian and Swedish showed a dot; they now use their own separator.
+- **Error messages follow the language.** The SABnzbd, TMDB, MDBList, update and card-clip error messages were in Dutch or English for every language. They are now translatable texts.
+- **Missing translations filled in.** Admin-only notices, the Emby and "yes" labels, the "script already active" message and the decimal separator were missing in several languages and showed English. A blank word in log lines now shows "-".
+- **A newly requested series shows up at once.** The series cache could drop a series that was requested while the list was being refreshed, so a second click sent a duplicate request. Refreshes that overlap a change are now discarded.
+- **Sonarr v5 is only remembered as missing on a 404.** A temporary error no longer switches Discover to the v3 API for an hour.
+- **Download status is not guessed.** When the status of NZBGet cannot be read, the pause and speed state is no longer shown as if it were known.
+- **Web client patch is only rewritten when something changed.** The loader tag keeps its cache stamp within the same version, so the index.html file is no longer rewritten on every start.
+- **A failed settings save no longer leaves the in-memory settings different from the saved ones.** This applies to the first-start loader setting and to the old-card cleanup marker.
+- **"Clear cache" keeps the folder tiles.** Emby still points to them, so clearing the cache used to leave broken images. They are now kept, as the code comment always said.
+- **News has its own colour on tiles.** The News genre on series tiles fell back to black.
+- Removed unused code (an old peek helper, a language-culture helper, a translation coverage helper, an unused next-episode lookup and its cache) and the debug messages in the browser console.
+
 ## Version 1.4.2.7
 
 - **Every genre tile gets its own picture.** Many genre tiles (Comedy, Crime, Drama ...) showed the same backdrop, because each genre picked its picture independently. The tiles now share one selection per list: each genre takes the first of its top titles' backdrops that no earlier genre uses (a duplicate is only allowed when all of them are taken). The new pictures are generated automatically.
@@ -5,6 +24,7 @@
 - **A few null-checks** around the genre pictures, so an empty TMDB answer no longer breaks the genre tiles.
 
 If you like Discover, you can support it here: https://ko-fi.com/mrmuiz
+
 ## Version 1.4.2.6
 
 The stable release of the genre filter from the 1.4.2.3–1.4.2.5 betas, with a bit of polish.

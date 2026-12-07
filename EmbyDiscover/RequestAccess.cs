@@ -31,16 +31,53 @@ namespace Emby.Plugins.Discover
         /// bij Ombi en bij Radarr/Sonarr rechtstreeks wel.
         /// null = mag aanvragen, anders de melding voor de gebruiker.
         /// </summary>
-        internal static string LimitMessage(MediaBrowser.Model.Serialization.IJsonSerializer json, object userId, bool isAdmin)
+        private static string LimitMessage(MediaBrowser.Model.Serialization.IJsonSerializer json, object userId, bool isAdmin, int pending)
         {
             var cfg = Plugin.GetCurrentConfiguration();
             if (isAdmin || cfg.RequestLimit <= 0 || RequestHub.HasOwnLimits) return null;
             int days = cfg.RequestLimitDays > 0 ? cfg.RequestLimitDays : 7;
             var since = DateTime.UtcNow.AddDays(-days);
             var dates = RequestStore.DatesSince(json, userId, since);
-            if (dates.Count < cfg.RequestLimit) return null;
-            var again = dates[dates.Count - cfg.RequestLimit].AddDays(days).ToLocalTime();
+            if (dates.Count + pending < cfg.RequestLimit) return null;
+            // Telt een aanvraag die nog loopt mee; dan is de vrijkomsttijd ongeveer nu + de periode.
+            var from = dates.Count >= cfg.RequestLimit ? dates[dates.Count - cfg.RequestLimit] : DateTime.UtcNow;
+            var again = from.AddDays(days).ToLocalTime();
             return DiscoverLanguage.T("req.limit_reached", cfg.RequestLimit, days, again.ToString("d MMM HH:mm", DiscoverLanguage.Culture));
+        }
+
+        private static readonly object InFlightLock = new object();
+        private static readonly System.Collections.Generic.Dictionary<string, int> InFlight =
+            new System.Collections.Generic.Dictionary<string, int>();
+
+        /// <summary>
+        /// Controleert de limiet en reserveert in één stap een plek voor deze aanvraag, zodat meerdere
+        /// gelijktijdige aanvragen van één gebruiker de limiet niet samen kunnen passeren.
+        /// null = mag, en de reservering moet met Release(key) weer vrijgegeven worden.
+        /// </summary>
+        internal static string Reserve(MediaBrowser.Model.Serialization.IJsonSerializer json, object userId, bool isAdmin, out string key)
+        {
+            key = Normalize(userId);
+            if (key.Length == 0) return LimitMessage(json, userId, isAdmin, 0);   // onbekende gebruiker: niet tellen
+            lock (InFlightLock)
+            {
+                int pending;
+                InFlight.TryGetValue(key, out pending);
+                var msg = LimitMessage(json, userId, isAdmin, pending);
+                if (msg != null) { key = null; return msg; }
+                InFlight[key] = pending + 1;
+                return null;
+            }
+        }
+
+        internal static void Release(string key)
+        {
+            if (key == null) return;
+            lock (InFlightLock)
+            {
+                int pending;
+                if (!InFlight.TryGetValue(key, out pending)) return;
+                if (pending <= 1) InFlight.Remove(key); else InFlight[key] = pending - 1;
+            }
         }
 
         internal static string DeniedMessage()

@@ -21,7 +21,6 @@ namespace Emby.Plugins.Discover
     {
         private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
         private static readonly ConcurrentDictionary<int, Tuple<DateTime, int>> ShowIds = new ConcurrentDictionary<int, Tuple<DateTime, int>>();
-        private static readonly ConcurrentDictionary<string, Tuple<DateTime, string>> Lines = new ConcurrentDictionary<string, Tuple<DateTime, string>>();
 
         static NextEpisode()
         {
@@ -83,42 +82,6 @@ namespace Emby.Plugins.Discover
             Next[tmdbId] = Tuple.Create(DateTime.UtcNow, code, when);
             Cap(Next, 2000, v => v.Item1);
             return code == null ? null : Tuple.Create(code, when);
-        }
-
-        internal static async Task<string> Line(IJsonSerializer json, TmdbClient tmdb, int tmdbId, CancellationToken ct)
-        {
-            var key = tmdbId + "|" + DiscoverLanguage.PluginLanguage;
-            Tuple<DateTime, string> hit;
-            if (Lines.TryGetValue(key, out hit) && DateTime.UtcNow - hit.Item1 < TimeSpan.FromHours(6)) return hit.Item2;
-
-            string line = null;
-            try
-            {
-                int showId = await ShowId(json, tmdb, tmdbId, ct).ConfigureAwait(false);
-                if (showId > 0)
-                {
-                    var text = await Http.GetStringAsync("https://api.tvmaze.com/shows/" + showId + "?embed=nextepisode").ConfigureAwait(false);
-                    var show = json.DeserializeFromString<TvmazeShowDto>(text);
-                    var ep = show != null && show._embedded != null ? show._embedded.nextepisode : null;
-                    if (ep != null)
-                    {
-                        DateTime when;
-                        bool hasDate = DateTime.TryParse(ep.airstamp, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out when)
-                                       || DateTime.TryParse(ep.airdate, CultureInfo.InvariantCulture, DateTimeStyles.None, out when);
-                        var code = "S" + ep.season.ToString("00") + "E" + ep.number.ToString("00");
-                        line = DiscoverLanguage.T("api.next_episode") + code +
-                               (hasDate ? " · " + InfoText.LongDate(when.Kind == DateTimeKind.Utc ? when.ToLocalTime() : when) : "");
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                if (ex is OperationCanceledException) throw;
-                DiscoverDiagnostics.Add("log.next.tvmaze_volgende_aflevering_mislukt", tmdbId, ex.Message);
-            }
-            Lines[key] = Tuple.Create(DateTime.UtcNow, line);
-            Cap(Lines, 2000, v => v.Item1);
-            return line;
         }
 
         private static async Task<int> ShowId(IJsonSerializer json, TmdbClient tmdb, int tmdbId, CancellationToken ct)

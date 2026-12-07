@@ -661,7 +661,7 @@ namespace Emby.Plugins.Discover
                 return await ExtraCache.Get(key, async () =>
                 {
                     var x = await GetExtra(tv, id, ct).ConfigureAwait(false);
-                    if (x == null) { throw new InvalidOperationException("TMDB extra not available"); }
+                    if (x == null) { throw new InvalidOperationException(DiscoverLanguage.T("err.tmdb_extra")); }
                     return x;
                 }).ConfigureAwait(false);
             }
@@ -956,7 +956,7 @@ namespace Emby.Plugins.Discover
             }
 
             if (!answered && lastError != null)
-                throw new InvalidOperationException("TMDB not reachable for videos: " + lastError.Message, lastError);
+                throw new InvalidOperationException(DiscoverLanguage.T("err.tmdb_videos", lastError.Message), lastError);
             return null;
         }
 

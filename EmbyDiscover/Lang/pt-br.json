@@ -710,11 +710,17 @@
   "word.film": "filme ",
   "word.geen_resultaat": "sem resultado",
   "word.movie": "filme ",
-  "word.none": "",
+  "word.none": "-",
   "word.nothing_missing_aired": "nada (não faltam episódios já exibidos)",
   "word.nu_gemonitord": "agora monitorado",
   "word.season_prefix": "temporada ",
   "word.serie": "série ",
   "word.series": "série ",
-  "word.the_whole_series": "a série inteira"
+  "word.the_whole_series": "a série inteira",
+  "cfg.admin_only": "Estas configurações são apenas para o dono do servidor. Entre como administrador para vê-las.",
+  "status.admin_only": "Este relatório é apenas para o dono do servidor. Entre como administrador para vê-lo.",
+  "status.emby": "Emby",
+  "ui.yes_v": "SIM v",
+  "ui.script_already_active_v1_4_0_7": "script já está ativo v1.4.0.7",
+  "ui.text": ","
 }

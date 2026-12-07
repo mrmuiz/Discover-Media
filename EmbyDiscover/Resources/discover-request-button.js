@@ -5,8 +5,8 @@
     'use strict';
     // Versie op één plek. tools/check-jsversion.py bewaakt dat DC_VER gelijk is aan <Version> in de csproj,
     // zodat dit nummer (dat hieronder ook het herinjectie-slot is) nooit achterloopt op een release.
-    var DC_VER = '1.4.2.7';
-    var DC_DATE = '2026-11-23';
+    var DC_VER = '1.4.2.8';
+    var DC_DATE = '2026-12-07';
     if (window.__discoverRequestButtonVersion === DC_VER) { return; }
     if (window.__discoverRequestButton) {
         console.warn('[Discover] oudere knopcode is nog actief; vernieuw de webclient om dubbele handlers te voorkomen.');
@@ -55,7 +55,6 @@
         })();
     }
     window.__discoverRequestButtonBuild = DC_BUILD;
-    console.log('[Discover] request-button script loaded v' + DC_VER + ' build ' + DC_BUILD);
 
     var diagnosticsEnabled = false;
     var lastDiagnostic = null;
@@ -1077,7 +1076,6 @@
         btn.style.setProperty('box-shadow', '0 4px 16px rgba(0,0,0,.5)', 'important');
         document.body.appendChild(btn);
         syncBodyClass(id);
-        console.log('[Discover] geen knoppenbalk gevonden, zwevende knop gebruikt');
     }
 
     function buildRemoveButton(btn, id, info) {
@@ -2719,7 +2717,6 @@
         }, function (e) {
             rowLoading[id] = false;
             rowData[id] = [];
-            console.log('[Discover] extra rijen mislukt', e);
         });
     }
 
@@ -2844,12 +2841,12 @@
             // Pagina nog niet opgebouwd: even wachten, daarna zwevende knop als noodgreep.
             misses++;
             if (misses >= 6) { addFloating(id, info); }
-        }, function (e) { console.log('[Discover] resolve mislukt', e); });
+        }, function (e) { });
     }
 
     function schedule() {
         if (timer) { return; }
-        timer = setTimeout(function () { timer = null; try { tick(); } catch (e) { dbg('SCRIPTFOUT: ' + e.message); console.log('[Discover] fout', e); } }, 120);
+        timer = setTimeout(function () { timer = null; try { tick(); } catch (e) { dbg('SCRIPTFOUT: ' + e.message); } }, 120);
     }
 
     var bodyObserver = null;

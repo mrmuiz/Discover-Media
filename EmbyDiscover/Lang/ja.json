@@ -710,11 +710,17 @@
   "word.film": "映画 ",
   "word.geen_resultaat": "結果なし",
   "word.movie": "映画 ",
-  "word.none": "",
+  "word.none": "-",
   "word.nothing_missing_aired": "なし（放送済みで不足しているエピソードはありません）",
   "word.nu_gemonitord": "監視を開始",
   "word.season_prefix": "シーズン ",
   "word.serie": "シリーズ ",
   "word.series": "シリーズ ",
-  "word.the_whole_series": "シリーズ全体"
+  "word.the_whole_series": "シリーズ全体",
+  "cfg.admin_only": "この設定はサーバーの所有者専用です。表示するには管理者としてサインインしてください。",
+  "status.admin_only": "このレポートはサーバーの所有者専用です。表示するには管理者としてサインインしてください。",
+  "status.emby": "Emby",
+  "ui.yes_v": "はい v",
+  "ui.script_already_active_v1_4_0_7": "スクリプトは既に有効 v1.4.0.7",
+  "ui.text": "."
 }

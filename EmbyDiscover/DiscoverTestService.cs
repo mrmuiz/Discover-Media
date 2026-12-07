@@ -70,6 +70,8 @@ namespace Emby.Plugins.Discover
         private const string ApiBase = "/api/v3"; // Radarr 6.x en Sonarr 5.x
 
         private static readonly HttpClient Http = new HttpClient(LocalTls.Handler()) { Timeout = TimeSpan.FromSeconds(10) };
+        // TMDB altijd met gewone certificaatcontrole, ook als "zelfondertekende certificaten" aan staat voor Radarr/Sonarr.
+        private static readonly HttpClient TmdbHttp = new HttpClient(new HttpClientHandler()) { Timeout = TimeSpan.FromSeconds(10) };
 
         private readonly IJsonSerializer _json;
 
@@ -100,7 +102,7 @@ namespace Emby.Plugins.Discover
                     if (string.IsNullOrWhiteSpace(request.ApiKey))
                         throw new InvalidOperationException(DiscoverLanguage.T("test.enter_an_api_key_first"));
 
-                    using (var resp = await Http.GetAsync(
+                    using (var resp = await TmdbHttp.GetAsync(
                         "https://api.themoviedb.org/3/configuration?api_key=" + Uri.EscapeDataString(request.ApiKey.Trim()))
                         .ConfigureAwait(false))
                     {
@@ -224,7 +226,7 @@ namespace Emby.Plugins.Discover
 
         private async Task<List<TmdbLanguageOption>> GetTmdbLanguages(string apiKey)
         {
-            using (var resp = await Http.GetAsync(
+            using (var resp = await TmdbHttp.GetAsync(
                 "https://api.themoviedb.org/3/configuration/languages?api_key=" +
                 Uri.EscapeDataString(apiKey.Trim())).ConfigureAwait(false))
             {
@@ -232,7 +234,7 @@ namespace Emby.Plugins.Discover
                     throw new InvalidOperationException(DiscoverLanguage.T("test.tmdb_rejects_the_key_for_the_language_list"));
                 if (!resp.IsSuccessStatusCode)
                     throw new InvalidOperationException(
-                        "TMDB-talenlijst gaf HTTP " + (int)resp.StatusCode + " " + resp.ReasonPhrase + ".");
+                        DiscoverLanguage.T("err.tmdb_langs_http", (int)resp.StatusCode, resp.ReasonPhrase));
 
                 var languages = _json.DeserializeFromString<List<TmdbLanguageResponse>>(
                     await resp.Content.ReadAsStringAsync().ConfigureAwait(false));
@@ -262,7 +264,7 @@ namespace Emby.Plugins.Discover
                     var baseNames = options.ToDictionary(
                         o => (o.Code.Split('-')[0]).ToLowerInvariant(),
                         o => o.EnglishName, StringComparer.OrdinalIgnoreCase);
-                    using (var tr = await Http.GetAsync(
+                    using (var tr = await TmdbHttp.GetAsync(
                         "https://api.themoviedb.org/3/configuration/primary_translations?api_key=" +
                         Uri.EscapeDataString(apiKey.Trim())).ConfigureAwait(false))
                     {

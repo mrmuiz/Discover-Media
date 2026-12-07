@@ -176,6 +176,5 @@ namespace Emby.Plugins.Discover
         // die gaf de twaalf andere talen altijd Engels. Elke tekst hoort in de taalbestanden,
         // via T("sleutel"), zodat hij te vertalen is.
 
-        public static string FromEmbyCulture(string culture) { return CultureOf(ResolveCode(culture)); }
     }
 }

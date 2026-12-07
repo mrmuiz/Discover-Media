@@ -166,17 +166,16 @@ namespace Emby.Plugins.Discover
 
                 var bytes = await Http.GetByteArrayAsync(pick.DownloadUrl).ConfigureAwait(false);
                 if (bytes.Length < 1024 || bytes[0] != (byte)'M' || bytes[1] != (byte)'Z')
-                    throw new InvalidOperationException("Download is not a valid DLL. Nothing was changed.");
+                    throw new InvalidOperationException(DiscoverLanguage.T("err.update_not_dll"));
                 if (pick.Size > 0 && bytes.Length != pick.Size)
-                    throw new InvalidOperationException("Download incomplete. Nothing was changed.");
-                if (!string.IsNullOrEmpty(pick.Digest) && pick.Digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(DiscoverLanguage.T("err.update_incomplete"));
+                if (string.IsNullOrEmpty(pick.Digest) || !pick.Digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(DiscoverLanguage.T("err.update_no_checksum"));
+                using (var sha = SHA256.Create())
                 {
-                    using (var sha = SHA256.Create())
-                    {
-                        var actual = string.Concat(sha.ComputeHash(bytes).Select(b => b.ToString("x2")));
-                        if (!string.Equals(actual, pick.Digest.Substring(7), StringComparison.OrdinalIgnoreCase))
-                            throw new InvalidOperationException("Checksum does not match GitHub's. Nothing was changed.");
-                    }
+                    var actual = string.Concat(sha.ComputeHash(bytes).Select(b => b.ToString("x2")));
+                    if (!string.Equals(actual, pick.Digest.Substring(7), StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException(DiscoverLanguage.T("err.update_checksum"));
                 }
 
                 var target = PluginFilePath();
@@ -215,10 +214,10 @@ namespace Emby.Plugins.Discover
         /// <summary>Herstart Emby (zoals de herstartknop in het dashboard).</summary>
         internal static void Restart()
         {
-            if (Host == null) throw new InvalidOperationException("Emby host unavailable.");
+            if (Host == null) throw new InvalidOperationException(DiscoverLanguage.T("err.emby_host"));
             var m = Host.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance)
                 .FirstOrDefault(x => x.Name == "Restart" && x.GetParameters().Length == 0);
-            if (m == null) throw new InvalidOperationException("Emby cannot restart itself here. Restart it from the dashboard.");
+            if (m == null) throw new InvalidOperationException(DiscoverLanguage.T("err.emby_no_restart"));
             DiscoverDiagnostics.Add("log.update.update_emby_herstart");
             Task.Run(async () =>
             {

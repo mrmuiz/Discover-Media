@@ -929,11 +929,13 @@
   "word.film": "Film ",
   "word.geen_resultaat": "kein Ergebnis",
   "word.movie": "Film ",
-  "word.none": "",
+  "word.none": "-",
   "word.nothing_missing_aired": "nichts (keine fehlenden gesendeten Folgen)",
   "word.nu_gemonitord": "jetzt überwacht",
   "word.season_prefix": "Staffel ",
   "word.serie": "Serie ",
   "word.series": "Serie ",
-  "word.the_whole_series": "die ganze Serie"
+  "word.the_whole_series": "die ganze Serie",
+  "cfg.admin_only": "Diese Einstellungen sind nur für den Serverbesitzer. Melde dich als Administrator an, um sie zu sehen.",
+  "status.admin_only": "Dieser Bericht ist nur für den Serverbesitzer. Melde dich als Administrator an, um ihn zu sehen."
 }

@@ -153,9 +153,10 @@ namespace Emby.Plugins.Discover
                     NotifyBlocked(e);
                     return;
                 }
+                string reservedKey = null;
                 if (known)
                 {
-                    var limitMsg = RequestAccess.LimitMessage(_json, userId, isAdmin);
+                    string limitMsg = RequestAccess.Reserve(_json, userId, isAdmin, out reservedKey);
                     if (limitMsg != null)
                     {
                         DiscoverDiagnostics.Add("log.play.aanvraag_afspelen_boven_de_limiet_voor", userName, ext);
@@ -188,6 +189,10 @@ namespace Emby.Plugins.Discover
                         _logger.Error("Discover: request via Play failed for {0}: {1}", ext, ex.Message);
                         DiscoverDiagnostics.Add("log.play.fout_aanvraag_afspelen", ext, ex.Message);
                         DiscoverDiagnostics.CountRequest(false);
+                    }
+                    finally
+                    {
+                        RequestAccess.Release(reservedKey);
                     }
                 });
             }

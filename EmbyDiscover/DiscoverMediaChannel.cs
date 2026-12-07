@@ -802,7 +802,8 @@ namespace Emby.Plugins.Discover
             { 99, "green" }, { 18, "purple" }, { 10751, "yellow" }, { 14, "darkorange" }, { 36, "green" }, { 27, "black" },
             { 10402, "blue" }, { 9648, "purple" }, { 10749, "pink" }, { 878, "lightblue" }, { 10770, "red" },
             { 53, "darkpurple" }, { 10752, "darkred" }, { 37, "orange" }, { 10759, "blue" }, { 10762, "blue" },
-            { 10764, "red" }, { 10765, "lightblue" }, { 10766, "darkpurple" }, { 10767, "lightgreen" }, { 10768, "darkred" }
+            { 10764, "red" }, { 10765, "lightblue" }, { 10766, "darkpurple" }, { 10767, "lightgreen" }, { 10768, "darkred" },
+            { 10763, "lightblue" }
         };
 
         private static readonly Dictionary<string, KeyValuePair<DateTime, List<string>>> GenreBackdropCache =

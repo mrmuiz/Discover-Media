@@ -28,7 +28,7 @@ namespace Emby.Plugins.Discover
             get
             {
                 try { return typeof(Plugin).Assembly.GetName().Version.ToString(); }
-                catch { return "1.4.2.7"; }
+                catch { return "1.4.2.8"; }
             }
         }
 
@@ -173,7 +173,7 @@ namespace Emby.Plugins.Discover
                 },
                 new PluginPageInfo
                 {
-                    Name = "discoverbuttonjs1443",
+                    Name = "discoverbuttonjs1444",
                     EmbeddedResourcePath = GetType().Namespace + ".Resources.discover-request-button.js"
                 },
                 new PluginPageInfo
@@ -222,7 +222,7 @@ namespace Emby.Plugins.Discover
                     DiscoverDiagnostics.Add("log.plugin.map_niet_beschrijfbaar", dir, ex.Message);
                 }
             }
-            throw new InvalidOperationException("No writable folder for the card clips: " + (last == null ? "no folder available" : last.Message));
+            throw new InvalidOperationException(DiscoverLanguage.T("err.card_folder", (last == null ? DiscoverLanguage.T("err.no_folder") : last.Message)));
         }
 
         /// <summary>
@@ -268,7 +268,7 @@ namespace Emby.Plugins.Discover
                         var tmp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
                         using (var src = GetType().Assembly.GetManifestResourceStream(res))
                         {
-                            if (src == null) throw new InvalidOperationException("Clip missing in the DLL.");
+                            if (src == null) throw new InvalidOperationException(DiscoverLanguage.T("err.clip_missing"));
                             using (var dst = File.Create(tmp)) { src.CopyTo(dst); }
                         }
                         if (File.Exists(target)) File.Delete(target);
@@ -284,7 +284,7 @@ namespace Emby.Plugins.Discover
                 }
             }
             throw new InvalidOperationException(
-                "The confirmation clip could not be written anywhere: " + (last == null ? "no folder available" : last.Message));
+                DiscoverLanguage.T("err.clip_nowhere", (last == null ? DiscoverLanguage.T("err.no_folder") : last.Message)));
         }
     }
 }

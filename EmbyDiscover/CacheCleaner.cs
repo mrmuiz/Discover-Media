@@ -127,9 +127,9 @@ namespace Emby.Plugins.Discover
                 }
                 foreach (var f in tiles)
                 {
-                    if (all || (!IsFolderTile(f) && cfg.TileRetentionDays > 0 && f.LastWriteTimeUtc < now.AddDays(-cfg.TileRetentionDays))) delete(f);
-                    else if (!IsFolderTile(f)) keep.Add(f);
-                    else { try { fixedBytes += f.Length; } catch { } }
+                    if (IsFolderTile(f)) { try { fixedBytes += f.Length; } catch { } }
+                    else if (all || (cfg.TileRetentionDays > 0 && f.LastWriteTimeUtc < now.AddDays(-cfg.TileRetentionDays))) delete(f);
+                    else keep.Add(f);
                 }
 
                 // Maximale grootte (kaarten en tegels samen): oudste eerst weg.

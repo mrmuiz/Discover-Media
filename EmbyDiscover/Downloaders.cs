@@ -419,6 +419,8 @@ namespace Emby.Plugins.Discover
             catch (Exception ex)
             {
                 if (ex is OperationCanceledException) throw;
+                // Status niet kunnen lezen: de pauzestand en snelheid niet tonen alsof ze bekend zijn.
+                snap.HasGlobal = false;
             }
             return snap;
         }

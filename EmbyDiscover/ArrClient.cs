@@ -33,6 +33,8 @@ namespace Emby.Plugins.Discover
         private static DateTime _movieCacheAt;
         private static Dictionary<int, bool> _seriesCache;
         private static DateTime _seriesCacheAt;
+        // Verhoogd bij elke wijziging aan de serielijst; een lijst die tijdens een wijziging is opgehaald, wordt niet bewaard.
+        private static int _seriesGen;
         private static Dictionary<int, Dictionary<int, SonarrSeasonDto>> _seriesSeasonCache =
             new Dictionary<int, Dictionary<int, SonarrSeasonDto>>();
         private static HashSet<int> _seriesTvdbIds = new HashSet<int>();
@@ -226,6 +228,8 @@ namespace Emby.Plugins.Discover
             {
             cachedNow = _seriesCache;
             if (cachedNow != null && DateTime.UtcNow - _seriesCacheAt < CacheTtl) return cachedNow;
+            int gen;
+            lock (_seriesCacheLock) { gen = _seriesGen; }
 
             var cfg = Plugin.GetCurrentConfiguration();
             var text = await Send(HttpMethod.Get, cfg.SonarrUrl, cfg.SonarrApiKey, "/api/v3/series", null, ct).ConfigureAwait(false);
@@ -258,14 +262,17 @@ namespace Emby.Plugins.Discover
             }
             if (noTmdb > 0)
                 DiscoverDiagnostics.Add("log.arr.sonarr_serie_s_zonder_tmdbid_die_krijgen", noTmdb);
-            _seriesTvdbIds = tvdbIds;
             lock (_seriesCacheLock)
             {
+                _seriesTvdbIds = tvdbIds;
                 _seriesPartial = partial;
                 _seriesSeasonCache = seasonStates;
             }
             _seriesRecent = list.Where(x => x.tmdbId > 0).Select(x => new RecentEntry { TmdbId = x.tmdbId, HasFile = x.statistics != null && x.statistics.episodeFileCount > 0, Added = x.added }).ToList();
-            _seriesCache = dict; _seriesCacheAt = DateTime.UtcNow;
+            lock (_seriesCacheLock)
+            {
+                if (gen == _seriesGen) { _seriesCache = dict; _seriesCacheAt = DateTime.UtcNow; }
+            }
             return dict;
             }
             finally { _seriesLock.Release(); }
@@ -329,6 +336,7 @@ namespace Emby.Plugins.Discover
             {
                 var dto = _json.DeserializeFromString<SonarrSeriesDto>(createdJson);
                 if (dto == null || dto.id <= 0) return false;
+                lock (_seriesCacheLock) { _seriesGen++; }
                 var cache = _seriesCache;
                 if (cache == null) return true;   // niets bewaard: de volgende keer wordt de lijst toch vers opgehaald
 
@@ -351,11 +359,14 @@ namespace Emby.Plugins.Discover
                 }
                 var tvdbCopy = new HashSet<int>(_seriesTvdbIds);
                 if (tvdbId > 0) tvdbCopy.Add(tvdbId);
-                _seriesTvdbIds = tvdbCopy;
                 var recent = new List<RecentEntry>(_seriesRecent);
                 recent.Insert(0, new RecentEntry { TmdbId = tmdbId, HasFile = false, Added = dto.added });
-                _seriesRecent = recent;
-                _seriesCache = cacheCopy;   // als laatste: _seriesCacheAt blijft staan, na de gewone 5 minuten volgt een verse lijst
+                lock (_seriesCacheLock)
+                {
+                    _seriesTvdbIds = tvdbCopy;
+                    _seriesRecent = recent;
+                    _seriesCache = cacheCopy;
+                }   // als laatste: _seriesCacheAt blijft staan, na de gewone 5 minuten volgt een verse lijst
                 return true;
             }
             catch (Exception ex)
@@ -368,7 +379,7 @@ namespace Emby.Plugins.Discover
         public static void InvalidateCaches()
         {
             _movieCache = null;
-            _seriesCache = null;
+            lock (_seriesCacheLock) { _seriesGen++; _seriesCache = null; }
             RequestHub.Invalidate();
             lock (_seriesCacheLock) { _seriesSeasonCache = new Dictionary<int, Dictionary<int, SonarrSeasonDto>>(); }
             ForgetSonarrVersion();
@@ -850,11 +861,13 @@ namespace Emby.Plugins.Discover
                 return result;
             }
             catch (OperationCanceledException) { throw; }
-            catch (Exception)
+            catch (Exception ex)
             {
+                bool v5Missing = ex is HttpRequestException && ex.Message.StartsWith("404", StringComparison.Ordinal);
                 // Mislukt v5 maar lukt v3, dan kent deze Sonarr v5 niet; mislukt v3 ook, dan lag het niet aan de versie.
                 var result = await Send(method, cfg.SonarrUrl, cfg.SonarrApiKey, "/api/v3" + path, body, CancellationToken.None).ConfigureAwait(false);
-                lock (_v5Lock) { _hasV5 = false; _v5Checked = DateTime.UtcNow; }
+                // Alleen een 404 op v5 betekent dat deze Sonarr v5 niet kent; een tijdelijke fout onthouden we niet.
+                if (v5Missing) lock (_v5Lock) { _hasV5 = false; _v5Checked = DateTime.UtcNow; }
                 return result;
             }
         }

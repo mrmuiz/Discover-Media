@@ -78,9 +78,12 @@ namespace Emby.Plugins.Discover
                 var cfg = Plugin.GetCurrentConfiguration();
                 if (!cfg.LoaderDefaultApplied)
                 {
+                    bool oldLoader = cfg.InjectWebClientLoader;
                     cfg.LoaderDefaultApplied = true;
                     cfg.InjectWebClientLoader = true;
-                    try { Plugin.Instance.UpdateConfiguration(cfg); } catch { }
+                    // Niet opgeslagen? Dan ook in het geheugen terugzetten, anders wijken beide van elkaar af.
+                    try { Plugin.Instance.UpdateConfiguration(cfg); }
+                    catch { cfg.LoaderDefaultApplied = false; cfg.InjectWebClientLoader = oldLoader; }
                 }
                 loaderOn = cfg.InjectWebClientLoader;
                 _lastApplied = loaderOn;
@@ -99,7 +102,7 @@ namespace Emby.Plugins.Discover
             // The loader always stays injected: it reads the "tile opens Discover" switch from the server at runtime
             // (/Discover/LoaderConfig), so toggling takes effect at once without a restart or a changed index.html.
             string loaderState;
-            DiscoverDiagnostics.WebInject = ApplyLoader(indexPath, true, out loaderState) +
+            DiscoverDiagnostics.WebInject = ApplyLoader(indexPath, out loaderState) +
                 (loaderOn ? DiscoverLanguage.T("web.tile_discover_on") : DiscoverLanguage.T("web.tile_discover_off"));
             DiscoverDiagnostics.WebInjectState = loaderState;
             string ns = RemoveNativeShell(indexPath);
@@ -107,18 +110,11 @@ namespace Emby.Plugins.Discover
         }
 
         // Lader (tegel -> Discover + knop globaal): een extern <script> voor </body>.
-        private string ApplyLoader(string indexPath, bool enabled, out string state)
+        private string ApplyLoader(string indexPath, out string state)
         {
             state = "error";
             string dir = Path.GetDirectoryName(indexPath);
             string loaderPath = Path.Combine(dir, LoaderFile);
-            if (!enabled)
-            {
-                bool removed = RemoveFromIndex(indexPath);
-                try { if (File.Exists(loaderPath)) File.Delete(loaderPath); } catch { }
-                state = removed ? "removed" : "off";
-                return removed ? DiscoverLanguage.T("web.removed_from") + indexPath : DiscoverLanguage.T("web.off");
-            }
             try
             {
                 using (var src = GetType().Assembly.GetManifestResourceStream(GetType().Namespace + ".Resources." + LoaderFile))
@@ -294,8 +290,20 @@ namespace Emby.Plugins.Discover
             bool bom;
             string html = ReadText(indexPath, out bom);
             string cleaned = StripExisting(html);
+            // Zelfde versie = zelfde cache-stempel; zo wordt index.html alleen herschreven als er echt iets verandert.
+            string prefix = LoaderFile + "?v=" + Plugin.VersionString + ".";
+            int at = html.IndexOf(prefix, StringComparison.Ordinal);
+            string stamp = null;
+            if (at >= 0)
+            {
+                int digits = at + prefix.Length;
+                int end = digits;
+                while (end < html.Length && char.IsDigit(html[end])) end++;
+                if (end > digits) stamp = html.Substring(digits, end - digits);
+            }
+            if (stamp == null) stamp = DateTime.UtcNow.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture);
             string block = "\n" + StartMark +
-                "<script src=\"" + LoaderFile + "?v=" + Plugin.VersionString + "." + DateTime.UtcNow.Ticks + "\" defer></script>" +
+                "<script src=\"" + prefix + stamp + "\" defer></script>" +
                 EndMark + "\n";
 
             int bodyClose = cleaned.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
@@ -308,18 +316,5 @@ namespace Emby.Plugins.Discover
             return true;
         }
 
-        private bool RemoveFromIndex(string indexPath)
-        {
-            try
-            {
-                bool bom;
-                string html = ReadText(indexPath, out bom);
-                string cleaned = StripExisting(html);
-                if (cleaned == html) return false;
-                WriteText(indexPath, cleaned, bom);
-                return true;
-            }
-            catch { return false; }
-        }
     }
 }

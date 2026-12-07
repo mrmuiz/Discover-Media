@@ -187,7 +187,7 @@ namespace Emby.Plugins.Discover
                     var m = await MdbCache.Get(mk, async () =>
                     {
                         var dto = FromMdb(await FetchMdb(cfg.MdblistApiKey, tv, request.TmdbId).ConfigureAwait(false));
-                        if (dto == null) { throw new InvalidOperationException("MDBList has no ratings"); }
+                        if (dto == null) { throw new InvalidOperationException(DiscoverLanguage.T("err.mdb_no_ratings")); }
                         return dto;
                     }).ConfigureAwait(false);
                     if (m != null) { return m; }

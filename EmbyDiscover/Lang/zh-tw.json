@@ -710,11 +710,17 @@
   "word.film": "電影 ",
   "word.geen_resultaat": "沒有結果",
   "word.movie": "電影 ",
-  "word.none": "",
+  "word.none": "-",
   "word.nothing_missing_aired": "無（沒有缺失的已播出劇集）",
   "word.nu_gemonitord": "現已監控",
   "word.season_prefix": "第 ",
   "word.serie": "劇集 ",
   "word.series": "劇集 ",
-  "word.the_whole_series": "整部劇集"
+  "word.the_whole_series": "整部劇集",
+  "cfg.admin_only": "這些設定僅限伺服器擁有者。請以管理員身分登入後查看。",
+  "status.admin_only": "此報告僅限伺服器擁有者。請以管理員身分登入後查看。",
+  "status.emby": "Emby",
+  "ui.yes_v": "是 v",
+  "ui.script_already_active_v1_4_0_7": "指令碼已啟用 v1.4.0.7",
+  "ui.text": "."
 }

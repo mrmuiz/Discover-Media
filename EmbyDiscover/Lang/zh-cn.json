@@ -710,11 +710,17 @@
   "word.film": "电影 ",
   "word.geen_resultaat": "没有结果",
   "word.movie": "电影 ",
-  "word.none": "",
+  "word.none": "-",
   "word.nothing_missing_aired": "无（没有缺失的已播出剧集）",
   "word.nu_gemonitord": "现已监控",
   "word.season_prefix": "第 ",
   "word.serie": "剧集 ",
   "word.series": "剧集 ",
-  "word.the_whole_series": "整部剧集"
+  "word.the_whole_series": "整部剧集",
+  "cfg.admin_only": "这些设置仅限服务器所有者。请以管理员身份登录后查看。",
+  "status.admin_only": "此报告仅限服务器所有者。请以管理员身份登录后查看。",
+  "status.emby": "Emby",
+  "ui.yes_v": "是 v",
+  "ui.script_already_active_v1_4_0_7": "脚本已激活 v1.4.0.7",
+  "ui.text": "."
 }

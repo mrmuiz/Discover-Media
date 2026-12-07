@@ -41,18 +41,6 @@ namespace Emby.Plugins.Discover
             return code != null && tables.ContainsKey(code.ToLowerInvariant());
         }
 
-        /// <summary>Hoeveel van de Engelse sleutels deze taal heeft (voor de statuspagina).</summary>
-        internal static void Coverage(string code, out int translated, out int total)
-        {
-            var tables = Ensure();
-            Dictionary<string, string> en, t;
-            tables.TryGetValue("en", out en);
-            total = en == null ? 0 : en.Count;
-            translated = 0;
-            if (code == null || !tables.TryGetValue(code.ToLowerInvariant(), out t) || en == null) { return; }
-            foreach (var k in en.Keys) { if (t.ContainsKey(k)) { translated++; } }
-        }
-
         /// <summary>De waarde van een sleutel in precies deze taal, zonder terugval op Engels.</summary>
         internal static string Own(string code, string key)
         {

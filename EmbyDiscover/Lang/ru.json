@@ -710,11 +710,17 @@
   "word.film": "фильм ",
   "word.geen_resultaat": "нет результата",
   "word.movie": "фильм ",
-  "word.none": "",
+  "word.none": "-",
   "word.nothing_missing_aired": "ничего (нет недостающих вышедших серий)",
   "word.nu_gemonitord": "теперь отслеживается",
   "word.season_prefix": "сезон ",
   "word.serie": "сериал ",
   "word.series": "сериал ",
-  "word.the_whole_series": "весь сериал"
+  "word.the_whole_series": "весь сериал",
+  "cfg.admin_only": "Эти настройки доступны только владельцу сервера. Войдите как администратор, чтобы их увидеть.",
+  "status.admin_only": "Этот отчёт доступен только владельцу сервера. Войдите как администратор, чтобы его увидеть.",
+  "status.emby": "Emby",
+  "ui.yes_v": "ДА v",
+  "ui.script_already_active_v1_4_0_7": "скрипт уже активен v1.4.0.7",
+  "ui.text": ","
 }

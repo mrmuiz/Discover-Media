@@ -710,11 +710,17 @@
   "word.film": "film ",
   "word.geen_resultaat": "žádný výsledek",
   "word.movie": "film ",
-  "word.none": "",
+  "word.none": "-",
   "word.nothing_missing_aired": "nic (nechybí žádné odvysílané díly)",
   "word.nu_gemonitord": "nyní sledováno",
   "word.season_prefix": "sezóna ",
   "word.serie": "seriál ",
   "word.series": "seriál ",
-  "word.the_whole_series": "celý seriál"
+  "word.the_whole_series": "celý seriál",
+  "cfg.admin_only": "Tato nastavení jsou jen pro vlastníka serveru. Pro zobrazení se přihlaste jako správce.",
+  "status.admin_only": "Tento přehled je jen pro vlastníka serveru. Pro zobrazení se přihlaste jako správce.",
+  "status.emby": "Emby",
+  "ui.yes_v": "ANO v",
+  "ui.script_already_active_v1_4_0_7": "skript je již aktivní v1.4.0.7",
+  "ui.text": ","
 }

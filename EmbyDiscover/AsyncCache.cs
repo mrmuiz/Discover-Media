@@ -77,22 +77,6 @@ namespace Emby.Plugins.Discover
             }
         }
 
-        /// <summary>De bewaarde waarde als die er is en nog geldig is; anders false (zonder iets te starten).</summary>
-        internal bool TryPeek(string key, out T value)
-        {
-            value = default(T);
-            if (key == null) { return false; }
-            lock (_gate)
-            {
-                Entry entry;
-                if (!_map.TryGetValue(key, out entry)) { return false; }
-                if (entry.Work.Status != TaskStatus.RanToCompletion) { return false; }
-                if (DateTime.UtcNow - entry.At >= _ttl) { return false; }
-                value = entry.Work.Result;
-                return true;
-            }
-        }
-
         internal void Clear()
         {
             lock (_gate) { _map.Clear(); }

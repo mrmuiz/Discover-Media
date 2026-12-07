@@ -42,8 +42,10 @@ namespace Emby.Plugins.Discover
                     if (complete)
                     {
                         cfg = Plugin.GetCurrentConfiguration();
+                        var previous = cfg.OldCardsCleanedFor;
                         cfg.OldCardsCleanedFor = Marker;
-                        try { Plugin.Instance.UpdateConfiguration(cfg); } catch { }
+                        try { Plugin.Instance.UpdateConfiguration(cfg); }
+                        catch { cfg.OldCardsCleanedFor = previous; }
                     }
                     else
                     {

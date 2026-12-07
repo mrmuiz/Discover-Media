@@ -710,11 +710,17 @@
   "word.film": "film ",
   "word.geen_resultaat": "intet resultat",
   "word.movie": "film ",
-  "word.none": "",
+  "word.none": "-",
   "word.nothing_missing_aired": "intet (ingen manglende sendte afsnit)",
   "word.nu_gemonitord": "nu overvåget",
   "word.season_prefix": "sæson ",
   "word.serie": "serie ",
   "word.series": "serie ",
-  "word.the_whole_series": "hele serien"
+  "word.the_whole_series": "hele serien",
+  "cfg.admin_only": "Disse indstillinger er kun for serverens ejer. Log ind som administrator for at se dem.",
+  "status.admin_only": "Denne rapport er kun for serverens ejer. Log ind som administrator for at se den.",
+  "status.emby": "Emby",
+  "ui.yes_v": "JA v",
+  "ui.script_already_active_v1_4_0_7": "script er allerede aktivt v1.4.0.7",
+  "ui.text": ","
 }

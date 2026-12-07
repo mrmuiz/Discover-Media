@@ -710,11 +710,17 @@
   "word.film": "film ",
   "word.geen_resultaat": "inget resultat",
   "word.movie": "film ",
-  "word.none": "",
+  "word.none": "-",
   "word.nothing_missing_aired": "inget (inga saknade sända avsnitt)",
   "word.nu_gemonitord": "bevakas nu",
   "word.season_prefix": "säsong ",
   "word.serie": "serie ",
   "word.series": "serie ",
-  "word.the_whole_series": "hela serien"
+  "word.the_whole_series": "hela serien",
+  "cfg.admin_only": "Dessa inställningar är bara för serverns ägare. Logga in som administratör för att se dem.",
+  "status.admin_only": "Den här rapporten är bara för serverns ägare. Logga in som administratör för att se den.",
+  "status.emby": "Emby",
+  "ui.yes_v": "JA v",
+  "ui.script_already_active_v1_4_0_7": "skriptet är redan aktivt v1.4.0.7",
+  "ui.text": ","
 }

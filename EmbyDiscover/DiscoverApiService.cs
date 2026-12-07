@@ -1359,6 +1359,7 @@ namespace Emby.Plugins.Discover
             var res = new DiscoverRequestResult();
             var invalid = InvalidRequestMessage(request != null ? request.Type : null, request != null ? request.TmdbId : 0, request != null);
             if (invalid != null) { res.Message = invalid; return res; }
+            string reservationKey = null;
             try
             {
                 object requesterId = null;
@@ -1385,7 +1386,8 @@ namespace Emby.Plugins.Discover
                 bool isAdminRequester = false;
                 try { var ai = _auth.GetAuthorizationInfo(Request); isAdminRequester = ai != null && ai.User != null && ai.User.Policy != null && ai.User.Policy.IsAdministrator; }
                 catch { }
-                var limitMsg = RequestAccess.LimitMessage(_json, requesterId, isAdminRequester);
+                string reservedKey;
+                var limitMsg = RequestAccess.Reserve(_json, requesterId, isAdminRequester, out reservedKey);
                 if (limitMsg != null)
                 {
                     DiscoverDiagnostics.Add("log.api.aanvraag_webpagina_boven_de_limiet_voor", (requesterName ?? "?"), request.Type, request.TmdbId);
@@ -1393,6 +1395,7 @@ namespace Emby.Plugins.Discover
                     res.Message = limitMsg;
                     return res;
                 }
+                reservationKey = reservedKey;
                 bool tv = string.Equals(request.Type, "tv", StringComparison.OrdinalIgnoreCase);
                 bool added;
                 TmdbItem requested;
@@ -1453,6 +1456,10 @@ namespace Emby.Plugins.Discover
                 DiscoverDiagnostics.Add("log.api.fout_aanvraag_webpagina", ex.Message);
                 DiscoverDiagnostics.CountRequest(false);
                 res.Message = ex.Message;
+            }
+            finally
+            {
+                RequestAccess.Release(reservationKey);
             }
             return res;
         }

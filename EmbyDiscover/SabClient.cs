@@ -133,7 +133,7 @@ namespace Emby.Plugins.Discover
             {
                 var text = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
                 if (!resp.IsSuccessStatusCode)
-                    throw new InvalidOperationException("SABnzbd gaf HTTP " + (int)resp.StatusCode + " " + resp.ReasonPhrase + ".");
+                    throw new InvalidOperationException(DiscoverLanguage.T("err.sab_http", (int)resp.StatusCode, resp.ReasonPhrase));
                 return text;
             }
         }
