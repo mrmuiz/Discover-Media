@@ -285,23 +285,30 @@ namespace Emby.Plugins.Discover
             return html;
         }
 
+        private string LoaderStamp()
+        {
+            try
+            {
+                using (var src = GetType().Assembly.GetManifestResourceStream(GetType().Namespace + ".Resources." + LoaderFile))
+                {
+                    if (src != null)
+                        using (var sha = System.Security.Cryptography.SHA256.Create())
+                            return BitConverter.ToString(sha.ComputeHash(src)).Replace("-", "").Substring(0, 12).ToLowerInvariant();
+                }
+            }
+            catch { }
+            return DateTime.UtcNow.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         private bool AddToIndex(string indexPath)
         {
             bool bom;
             string html = ReadText(indexPath, out bom);
             string cleaned = StripExisting(html);
-            // Zelfde versie = zelfde cache-stempel; zo wordt index.html alleen herschreven als er echt iets verandert.
+            // De stempel verandert mee met de inhoud van de loader: een andere loader krijgt een nieuwe URL,
+            // dus browsers laden hem opnieuw. Zelfde inhoud = zelfde blok = geen onnodige herschrijving van index.html.
             string prefix = LoaderFile + "?v=" + Plugin.VersionString + ".";
-            int at = html.IndexOf(prefix, StringComparison.Ordinal);
-            string stamp = null;
-            if (at >= 0)
-            {
-                int digits = at + prefix.Length;
-                int end = digits;
-                while (end < html.Length && char.IsDigit(html[end])) end++;
-                if (end > digits) stamp = html.Substring(digits, end - digits);
-            }
-            if (stamp == null) stamp = DateTime.UtcNow.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string stamp = LoaderStamp();
             string block = "\n" + StartMark +
                 "<script src=\"" + prefix + stamp + "\" defer></script>" +
                 EndMark + "\n";

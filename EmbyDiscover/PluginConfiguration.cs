@@ -4,6 +4,12 @@ namespace Emby.Plugins.Discover
 {
     public class PluginConfiguration : BasePluginConfiguration
     {
+        /// <summary>Ondiepe kopie: aanroepers mogen de waarden wijzigen zonder de gedeelde instellingen te raken.</summary>
+        public PluginConfiguration Copy()
+        {
+            return (PluginConfiguration)MemberwiseClone();
+        }
+
         public string TmdbApiKey { get; set; } = "";
         public string TmdbLanguage { get; set; } = "nl-NL";
         public string TmdbLanguageMode { get; set; } = "auto";

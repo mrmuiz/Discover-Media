@@ -82,7 +82,7 @@ namespace Emby.Plugins.Discover
         {
             var plugin = Instance;
             if (plugin == null) throw new InvalidOperationException(DiscoverLanguage.T("err.plugin_config_missing"));
-            return plugin.ReadCurrentConfiguration();
+            return plugin.ReadCurrentConfiguration().Copy();
         }
 
         private PluginConfiguration ReadCurrentConfiguration()
