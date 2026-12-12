@@ -105,7 +105,16 @@ namespace Emby.Plugins.Discover
                             DiscoverDiagnostics.Add("log.imdb.imdb_dataset_downloaden_mislukt", ex.Message);
                         }
                     }
-                    if (File.Exists(path)) Load(path);
+                    if (File.Exists(path))
+                    {
+                        try { Load(path); }
+                        catch (Exception ex)
+                        {
+                            // Onthoud dat we dit bestand al geprobeerd hebben, anders wordt het bij elke aanroep opnieuw ingelezen.
+                            _loadedFrom = stamp;
+                            DiscoverDiagnostics.Add("log.imdb.imdb_dataset_laden_mislukt", ex.Message);
+                        }
+                    }
                 }
                 catch (Exception ex) { DiscoverDiagnostics.Add("log.imdb.imdb_dataset_laden_mislukt", ex.Message); }
                 finally { lock (Gate) { _busy = false; } }
@@ -115,15 +124,25 @@ namespace Emby.Plugins.Discover
         private static async Task Download(string path)
         {
             var tmp = path + ".tmp";
-            using (var resp = await Http.GetAsync(Url, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
+            try
             {
-                resp.EnsureSuccessStatusCode();
-                using (var src = await resp.Content.ReadAsStreamAsync().ConfigureAwait(false))
-                using (var dst = new FileStream(tmp, FileMode.Create, FileAccess.Write))
-                    await src.CopyToAsync(dst).ConfigureAwait(false);
+                using (var resp = await Http.GetAsync(Url, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
+                {
+                    resp.EnsureSuccessStatusCode();
+                    using (var src = await resp.Content.ReadAsStreamAsync().ConfigureAwait(false))
+                    using (var dst = new FileStream(tmp, FileMode.Create, FileAccess.Write))
+                        await src.CopyToAsync(dst).ConfigureAwait(false);
+                }
+                // Eén stap, zodat er nooit een moment is zonder bruikbaar bestand.
+                if (File.Exists(path)) File.Replace(tmp, path, null);
+                else File.Move(tmp, path);
             }
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(tmp, path);
+            catch
+            {
+                // Een half binnengehaald bestand niet laten staan.
+                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+                throw;
+            }
             DiscoverDiagnostics.Add("log.imdb.imdb_dataset_ververst");
         }
 

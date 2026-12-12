@@ -164,6 +164,9 @@ namespace Emby.Plugins.Discover
                     if (pick == null) throw new InvalidOperationException(DiscoverLanguage.T("update.there_is_no_newer_version"));
                 }
 
+                // Alleen downloads van GitHub zelf, ook al komt de download-URL uit de GitHub-API.
+                if (string.IsNullOrEmpty(pick.DownloadUrl) || !pick.DownloadUrl.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(DiscoverLanguage.T("err.update_not_github"));
                 var bytes = await Http.GetByteArrayAsync(pick.DownloadUrl).ConfigureAwait(false);
                 if (bytes.Length < 1024 || bytes[0] != (byte)'M' || bytes[1] != (byte)'Z')
                     throw new InvalidOperationException(DiscoverLanguage.T("err.update_not_dll"));

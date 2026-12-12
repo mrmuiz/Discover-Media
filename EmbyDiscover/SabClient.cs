@@ -189,7 +189,7 @@ namespace Emby.Plugins.Discover
             var qText = await Call(cfg.SabUrl, cfg.SabApiKey, "mode=queue&start=0&limit=200", ct).ConfigureAwait(false);
             var qEnv = json.DeserializeFromString<SabQueueEnvelopeDto>(qText);
             if (qEnv == null || (qEnv.queue == null && !string.IsNullOrWhiteSpace(qEnv.error)))
-                throw new InvalidOperationException("SABnzbd: " + (qEnv != null && !string.IsNullOrWhiteSpace(qEnv.error) ? qEnv.error : "onverwacht antwoord") + ".");
+                throw new InvalidOperationException("SABnzbd: " + (qEnv != null && !string.IsNullOrWhiteSpace(qEnv.error) ? qEnv.error : DiscoverLanguage.T("err.sab_unexpected")) + ".");
             var q = qEnv.queue;
             if (q != null)
             {

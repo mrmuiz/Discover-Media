@@ -28,7 +28,7 @@ namespace Emby.Plugins.Discover
             get
             {
                 try { return typeof(Plugin).Assembly.GetName().Version.ToString(); }
-                catch { return "1.4.2.8"; }
+                catch { return "1.4.2.9"; }
             }
         }
 
@@ -81,7 +81,7 @@ namespace Emby.Plugins.Discover
         public static PluginConfiguration GetCurrentConfiguration()
         {
             var plugin = Instance;
-            if (plugin == null) throw new InvalidOperationException("Discover plugin configuration is unavailable.");
+            if (plugin == null) throw new InvalidOperationException(DiscoverLanguage.T("err.plugin_config_missing"));
             return plugin.ReadCurrentConfiguration();
         }
 
@@ -152,7 +152,7 @@ namespace Emby.Plugins.Discover
             {
                 new PluginPageInfo
                 {
-                    Name = "discoverconfig1123",
+                    Name = "discoverconfig1124",
                     EmbeddedResourcePath = GetType().Namespace + ".Configuration.configPage.html",
                     EnableInMainMenu = true,
                     IsMainConfigPage = true
@@ -188,7 +188,7 @@ namespace Emby.Plugins.Discover
                 },
                 new PluginPageInfo
                 {
-                    Name = "discoverconfigjs1404",
+                    Name = "discoverconfigjs1405",
                     EmbeddedResourcePath = GetType().Namespace + ".Configuration.configPage.js"
                 }
             };

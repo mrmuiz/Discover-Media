@@ -46,7 +46,7 @@ namespace Emby.Plugins.Discover
             var ffmpeg = FindFfmpeg();
             if (ffmpeg == null)
                 throw new InvalidOperationException(
-                    "ffmpeg not found; set FfmpegPath in Emby.Plugins.Discover.xml");
+                    DiscoverLanguage.T("err.ffmpeg_missing"));
 
             var dir = Plugin.Instance.WorkDir("discover-cards");
             var final = Path.Combine(dir, string.Format("card-{0}{1}-s{2}-{3}-v{4}.mp4",
@@ -216,7 +216,7 @@ namespace Emby.Plugins.Discover
             a.Append("-map [v] -frames:v 1 frame.png");
             await RunFfmpeg(ffmpeg, work, a.ToString(), 60000).ConfigureAwait(false);
             if (!File.Exists(Path.Combine(work, "frame.png")) || new FileInfo(Path.Combine(work, "frame.png")).Length == 0)
-                throw new InvalidOperationException("ffmpeg did not produce the card image");
+                throw new InvalidOperationException(DiscoverLanguage.T("err.ffmpeg_no_image"));
 
             // ---- stap 2: het beeld als clip van <Seconds> seconden met in- en uitfaden ----
             var c = new StringBuilder();
@@ -264,7 +264,7 @@ namespace Emby.Plugins.Discover
                     string tail;
                     lock (err) { tail = err.ToString().Trim(); }
                     if (tail.Length > 400) tail = tail.Substring(tail.Length - 400);
-                    throw new InvalidOperationException("ffmpeg exited with code " + p.ExitCode + ": " + tail);
+                    throw new InvalidOperationException(DiscoverLanguage.T("err.ffmpeg_exit", p.ExitCode, tail));
                 }
             }
         }

@@ -370,7 +370,7 @@ namespace Emby.Plugins.Discover
     {
         private class RowDef
         {
-            public string Key; public string Title; public string Path; public bool Tv; public bool Mixed;
+            public string Key; public string Path; public bool Tv; public bool Mixed;
             public string Kind = "list";      // list, recent_added, recent_requests, tiles
             public string TileKind;           // genre_movie, genre_tv, studio, network
         }
@@ -378,17 +378,17 @@ namespace Emby.Plugins.Discover
         // Volgorde zoals op de Seerr-startpagina.
         private static readonly List<RowDef> Defs = new List<RowDef>
         {
-            new RowDef { Key = "recent_added", Title = "Recently added", Kind = "recent_added" },
-            new RowDef { Key = "recent_requests", Title = "Recent requests", Kind = "recent_requests" },
-            new RowDef { Key = "trending", Title = "Trending", Path = "/trending/all/week", Mixed = true },
-            new RowDef { Key = "popular_movie", Title = "Popular movies", Path = "/movie/popular", Tv = false },
-            new RowDef { Key = "genres_movie", Title = "Filmgenres", Kind = "tiles", TileKind = "genre_movie" },
-            new RowDef { Key = "upcoming_movie", Title = "Upcoming movies", Path = "/movie/upcoming", Tv = false },
-            new RowDef { Key = "studios", Title = "Studio's", Kind = "tiles", TileKind = "studio" },
-            new RowDef { Key = "popular_tv", Title = "Popular series", Path = "/tv/popular", Tv = true },
-            new RowDef { Key = "genres_tv", Title = "Seriegenres", Kind = "tiles", TileKind = "genre_tv" },
-            new RowDef { Key = "upcoming_tv", Title = "Upcoming series", Path = "/tv/upcoming", Tv = true },
-            new RowDef { Key = "networks", Title = "Networks", Kind = "tiles", TileKind = "network" }
+            new RowDef { Key = "recent_added", Kind = "recent_added" },
+            new RowDef { Key = "recent_requests", Kind = "recent_requests" },
+            new RowDef { Key = "trending", Path = "/trending/all/week", Mixed = true },
+            new RowDef { Key = "popular_movie", Path = "/movie/popular", Tv = false },
+            new RowDef { Key = "genres_movie", Kind = "tiles", TileKind = "genre_movie" },
+            new RowDef { Key = "upcoming_movie", Path = "/movie/upcoming", Tv = false },
+            new RowDef { Key = "studios", Kind = "tiles", TileKind = "studio" },
+            new RowDef { Key = "popular_tv", Path = "/tv/popular", Tv = true },
+            new RowDef { Key = "genres_tv", Kind = "tiles", TileKind = "genre_tv" },
+            new RowDef { Key = "upcoming_tv", Path = "/tv/upcoming", Tv = true },
+            new RowDef { Key = "networks", Kind = "tiles", TileKind = "network" }
         };
 
         internal static readonly KeyValuePair<int, string>[] Studios =
@@ -664,7 +664,7 @@ namespace Emby.Plugins.Discover
             {
                 case "recent_added": return DiscoverLanguage.T("api.recently_added");
                 case "recent_requests": return DiscoverLanguage.T("api.recent_requests");
-                case "trending": return "Trending";
+                case "trending": return DiscoverLanguage.T("api.trending");
                 case "popular_movie": return DiscoverLanguage.T("api.popular_movies");
                 case "genres_movie": return DiscoverLanguage.T("api.movie_genres");
                 case "upcoming_movie": return DiscoverLanguage.T("api.upcoming_movies");
@@ -968,7 +968,7 @@ namespace Emby.Plugins.Discover
 
         public async Task<object> Get(DiscoverSearchRequest request)
         {
-            var row = new DiscoverRow { Key = "search", Title = "Search results" };
+            var row = new DiscoverRow { Key = "search", Title = DiscoverLanguage.T("api.search_results") };
             if (string.IsNullOrWhiteSpace(request.Query)) return row;
 
             try
@@ -1433,7 +1433,7 @@ namespace Emby.Plugins.Discover
 
                 res.Success = true;
                 res.Status = 1;
-                RequestStore.Add(_json, requesterId, tv, requested, request.TmdbId);
+                RequestAccess.StoreAndRelease(ref reservationKey, () => RequestStore.Add(_json, requesterId, tv, requested, request.TmdbId));
                 DownloadQueue.Invalidate();
                 string seasonNote = "";
                 if (tv && request.Seasons != null && request.Seasons.Length > 0)

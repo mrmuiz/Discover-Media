@@ -1,3 +1,16 @@
+## Version 1.4.2.9
+
+A second review pass on 1.4.2.8. Fixes for races, a few security details and leftovers.
+
+- **Series list stays correct while you add series.** A list that was fetched while a series was being added could drop that series again, so it vanished from "Recently added" until the next refresh. Now a stale list is not stored at all.
+- **Adding two series at the same time no longer loses one.** The series cache is updated in one step.
+- **Updates only download from GitHub.** The download address must start with https://github.com/. The SHA-256 checksum comes from the same GitHub response as the file, so it protects against a damaged download, not against a tampered release.
+- **Request limit is counted without a gap.** A request is stored and its reservation released in one step, so it is never counted twice for a moment.
+- **IMDb ratings file.** A file that cannot be read is not parsed again on every request, and a half-downloaded file is removed.
+- **More texts follow the language.** The "Trending" and "Search results" row titles, the SABnzbd and ffmpeg messages, the plugin configuration message and two messages on the settings page are now translatable.
+- **Quieter browser console.** The loader no longer writes to the browser console on every page; use the debug helper for details.
+- Removed unused row titles from the code.
+
 ## Version 1.4.2.8
 
 A review pass over the whole plugin. Security fixes first, then correctness, then the wording.

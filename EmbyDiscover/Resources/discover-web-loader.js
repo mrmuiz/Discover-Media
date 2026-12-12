@@ -18,7 +18,6 @@
     var KNOWN_UI = ['discoverui1159', 'discoverui1158', 'discoverui1157', 'discoverui1156', 'discoverui1155', 'discoverui1154', 'discoverui1153', 'discoverui1152', 'discoverui1151', 'discoverui1150', 'discoverui1149', 'discoverui1148', 'discoverui1147', 'discoverui1146', 'discoverui1145', 'discoverui1144', 'discoverui1143', 'discoverui1142', 'discoverui1141', 'discoverui1140', 'discoverui1139', 'discoverui1138', 'discoverui1137', 'discoverui1136', 'discoverui1135', 'discoverui1134', 'discoverui1133', 'discoverui1132', 'discoverui1131', 'discoverui1130', 'discoverui1129', 'discoverui1128', 'discoverui1127', 'discoverui1126', 'discoverui1125', 'discoverui1124', 'discoverui1123', 'discoverui1122', 'discoverui1121', 'discoverui1120', 'discoverui1119', 'discoverui1118', 'discoverui1117', 'discoverui1116', 'discoverui1115', 'discoverui1114', 'discoverui1113', 'discoverui1109', 'discoverui1108', 'discoverui1107', 'discoverui1106', 'discoverui1105', 'discoverui1104', 'discoverui1103', 'discoverui1102', 'discoverui1101', 'discoverui1100', 'discoverui1099', 'discoverui1098', 'discoverui1097', 'discoverui1096', 'discoverui1095', 'discoverui1094', 'discoverui1093', 'discoverui1092', 'discoverui1091', 'discoverui1090', 'discoverui1089', 'discoverui1088', 'discoverui1087', 'discoverui1086', 'discoverui1085', 'discoverui1084', 'discoverui1083', 'discoverui1082', 'discoverui1081', 'discoverui1080', 'discoverui1079', 'discoverui1078', 'discoverui1077', 'discoverui1076', 'discoverui1075'];
     var KNOWN_BTN = ['discoverbuttonjs1444', 'discoverbuttonjs1443', 'discoverbuttonjs1442', 'discoverbuttonjs1441', 'discoverbuttonjs1440', 'discoverbuttonjs1439', 'discoverbuttonjs1438', 'discoverbuttonjs1437', 'discoverbuttonjs1436', 'discoverbuttonjs1435', 'discoverbuttonjs1434', 'discoverbuttonjs1433', 'discoverbuttonjs1432', 'discoverbuttonjs1431', 'discoverbuttonjs1430', 'discoverbuttonjs1429', 'discoverbuttonjs1428', 'discoverbuttonjs1427', 'discoverbuttonjs1426', 'discoverbuttonjs1425', 'discoverbuttonjs1424', 'discoverbuttonjs1423', 'discoverbuttonjs1422', 'discoverbuttonjs1421', 'discoverbuttonjs1420', 'discoverbuttonjs1419', 'discoverbuttonjs1418', 'discoverbuttonjs1417', 'discoverbuttonjs1416', 'discoverbuttonjs1415', 'discoverbuttonjs1414', 'discoverbuttonjs1413', 'discoverbuttonjs1412', 'discoverbuttonjs1411', 'discoverbuttonjs1410', 'discoverbuttonjs1409', 'discoverbuttonjs1408', 'discoverbuttonjs1407', 'discoverbuttonjs1406', 'discoverbuttonjs1405', 'discoverbuttonjs1404', 'discoverbuttonjs1403', 'discoverbuttonjs1402', 'discoverbuttonjs1401', 'discoverbuttonjs1400', 'discoverbuttonjs1399', 'discoverbuttonjs1398', 'discoverbuttonjs1397', 'discoverbuttonjs1396', 'discoverbuttonjs1395', 'discoverbuttonjs1394', 'discoverbuttonjs1393', 'discoverbuttonjs1392', 'discoverbuttonjs1391', 'discoverbuttonjs1390', 'discoverbuttonjs1389', 'discoverbuttonjs1388', 'discoverbuttonjs1387', 'discoverbuttonjs1386', 'discoverbuttonjs1385', 'discoverbuttonjs1384', 'discoverbuttonjs1383', 'discoverbuttonjs1382', 'discoverbuttonjs1381', 'discoverbuttonjs1380', 'discoverbuttonjs1379', 'discoverbuttonjs1378', 'discoverbuttonjs1377', 'discoverbuttonjs1376', 'discoverbuttonjs1375', 'discoverbuttonjs1374', 'discoverbuttonjs1373', 'discoverbuttonjs1372', 'discoverbuttonjs1371', 'discoverbuttonjs1370', 'discoverbuttonjs1360', 'discoverbuttonjs1354', 'discoverbuttonjs1353', 'discoverbuttonjs1352', 'discoverbuttonjs1351', 'discoverbuttonjs1350', 'discoverbuttonjs1340'];
 
-    function log(m) { try { console.log('[Discover web] ' + m); } catch (e) { } }
     function api() {
         var a = window.ApiClient;
         if (!a || typeof a.getUrl !== 'function') { return null; }
@@ -69,7 +68,7 @@
             KNOWN_UI.forEach(function (n) { if (ui.indexOf(n) === -1) { ui.push(n); } });
             KNOWN_BTN.forEach(function (n) { if (btn.indexOf(n) === -1) { btn.push(n); } });
             info = { key: key, ids: ids, uiPage: ui[0], buttonPages: btn };
-            log('kanaal-id\'s ' + (ids.join(',') || 'niet gevonden') + ', pagina ' + info.uiPage);
+            
             return info;
         }, function () { infoLoading = null; return null; });
         infoLoading = { key: key, p: p };
@@ -85,7 +84,7 @@
         var s = document.createElement('script');
         s.src = a.getUrl('web/ConfigurationPage', { name: names[i] }) + '&_=' + Date.now();
         s.async = true;
-        s.onload = function () { if (buttonActive()) { log('knop actief: ' + names[i]); } else { loadButton(a, names, i + 1); } };
+        s.onload = function () { if (!buttonActive()) { loadButton(a, names, i + 1); } };
         s.onerror = function () { if (s.parentNode) { s.parentNode.removeChild(s); } loadButton(a, names, i + 1); };
         document.head.appendChild(s);
     }
@@ -113,7 +112,6 @@
         // Eigen app (bijv. de LG-app) kan vastleggen dat de tegel daar altijd Discover opent, los van de
         // instelling (die is bedoeld voor de browser): window.__discoverAlwaysTile = true vóór dit script.
         if (window.__discoverAlwaysTile === true) {
-            if (redirectOn !== true) { log('app: tegel opent altijd Discover'); }
             redirectOn = true; redirectAt = Date.now();
             return Promise.resolve(true);
         }
@@ -123,11 +121,10 @@
         if (!force && Date.now() - redirectAt < CONFIG_TTL) { return Promise.resolve(redirectOn); }
         redirectLoading = Promise.resolve(a.getJSON(a.getUrl('Discover/LoaderConfig', { _: Date.now() }))).then(function (r) {
             var v = !!(r && r.RedirectTile);
-            if (v !== redirectOn) { log('config RedirectTile = ' + v + ' (was ' + redirectOn + ')'); }
             redirectOn = v; redirectAt = Date.now(); redirectLoading = null;
             return v;
         }, function (err) {
-            log('config ophalen mislukt (' + ((err && (err.status || err.message)) || err) + '): geen redirect');
+            
             redirectLoading = null; redirectOn = false; redirectAt = Date.now();
             return false;
         });
@@ -144,8 +141,6 @@
         else if (!targetsChannel(route)) { why = 'geen kanaalroute'; }
         else if (window.__discoverAlwaysTile === true) { why = null; }   // eigen app: altijd Discover, nooit de tegels
         else if (navType === 'traverse' && inChannelRoutes(fromRoute || '')) { why = 'terug vanuit kanaal'; }
-        if (why && targetsChannel(route)) { log('beslissing: NIET doorsturen (' + why + '), config=' + redirectOn); }
-        else if (!why) { log('beslissing: doorsturen, config=' + redirectOn); }
         return !why;
     }
     function discoverHash() { return '#!/configurationpage?name=' + encodeURIComponent((info && info.uiPage) || KNOWN_UI[0]); }
@@ -164,7 +159,7 @@
                 if (!targetsChannel(route)) { refreshConfig(false); return; }
                 // Channel open: always use a fresh value of the setting (never the one cached in memory).
                 refreshConfig(true).then(function (on) {
-                    if (on !== true || routeOf(location.href) !== route) { log('config=' + on + ' -> kanaaltegels blijven'); return; }
+                    if (on !== true || routeOf(location.href) !== route) {  return; }
                     if (shouldRedirect(route, e.navigationType, from, true)) { redirect(); }
                 });
             } catch (err) { }
@@ -198,7 +193,7 @@
         pollRoute = route;
         if (!targetsChannel(route) || inChannelRoutes(from)) { return; }
         refreshConfig(true).then(function (on) {
-            if (on === true && routeOf(location.href) === route && shouldRedirect(route, 'push', from, true)) { log('vangnet: doorsturen'); redirect(); }
+            if (on === true && routeOf(location.href) === route && shouldRedirect(route, 'push', from, true)) {  redirect(); }
         });
     }
 
@@ -432,7 +427,6 @@
     if (window.navigation && typeof navigation.addEventListener === 'function') { navigation.addEventListener('navigatesuccess', bdOnNavigate); }
     else { window.addEventListener('hashchange', bdOnNavigate); }
 
-    log('lader actief (v' + 3 + '); controleer in de console met: __discoverDebug()');
     setInterval(function () {
         var a = api();
         // Een tab op de achtergrond hoeft niets te doen: geen routecontrole en geen verzoeken naar de server.
@@ -445,7 +439,7 @@
                 initialChecked = true;
                 var r0 = routeOf(location.href);
                 if (!prevRoute) { prevRoute = r0; }
-                if (shouldRedirect(r0, 'push', '')) { log('kanaal staat open, doorsturen'); redirect(); }
+                if (shouldRedirect(r0, 'push', '')) {  redirect(); }
             }
             if (!buttonActive() && !buttonTried) { buttonTried = true; loadButton(a, (i && i.buttonPages) || KNOWN_BTN, 0); }
             if (i && !bd.pageChecked) { bd.pageChecked = true; bdCheckPage(); }

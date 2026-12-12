@@ -177,7 +177,7 @@ namespace Emby.Plugins.Discover
                             {
                                 var it = tv ? await _tmdb.GetTv(tmdbId, CancellationToken.None).ConfigureAwait(false)
                                             : await _tmdb.GetMovie(tmdbId, CancellationToken.None).ConfigureAwait(false);
-                                RequestStore.Add(_json, userId, tv, it, tmdbId);
+                                RequestAccess.StoreAndRelease(ref reservedKey, () => RequestStore.Add(_json, userId, tv, it, tmdbId));
                             }
                             catch (Exception ex) { DiscoverDiagnostics.Add("log.play.aanvraag_afspelen_onthouden_mislukt", ex.Message); }
                         }

@@ -956,5 +956,15 @@
   "err.clip_nowhere": "The confirmation clip could not be written anywhere: {0}",
   "err.mdb_no_ratings": "MDBList has no ratings",
   "err.tmdb_extra": "TMDB extra not available",
-  "err.tmdb_videos": "TMDB not reachable for videos: {0}"
+  "err.tmdb_videos": "TMDB not reachable for videos: {0}",
+  "api.trending": "Trending",
+  "err.sab_unexpected": "unexpected response",
+  "err.ffmpeg_missing": "ffmpeg not found; set FfmpegPath in Emby.Plugins.Discover.xml",
+  "err.ffmpeg_no_image": "ffmpeg did not produce the card image",
+  "err.ffmpeg_exit": "ffmpeg exited with code {0}: {1}",
+  "err.plugin_config_missing": "Discover plugin configuration is unavailable.",
+  "err.cfg_diag_not_confirmed": "Emby did not confirm the diagnostics setting as disabled.",
+  "err.cfg_tmdb_not_confirmed": "Emby did not confirm the TMDB key or language setting as saved.",
+  "api.search_results": "Search results",
+  "err.update_not_github": "The download is not from GitHub. Nothing was changed."
 }

@@ -108,6 +108,8 @@ define(['emby-input', 'emby-button', 'emby-select', 'emby-checkbox'], function (
         "cfg.without_arr_server": "Without a Radarr or Sonarr server {0} cannot fulfil those requests.",
         "cfg.working": "Working...",
         "channel.requested_2": "Requested",
+        "err.cfg_diag_not_confirmed": "Emby did not confirm the diagnostics setting as disabled.",
+        "err.cfg_tmdb_not_confirmed": "Emby did not confirm the TMDB key or language setting as saved.",
         "ui.failed": "Failed: ",
         "ui.loading": "Loading...",
         "ui.unknown_error": "unknown error"
@@ -1292,7 +1294,7 @@ var FLAGS = {
                 return ApiClient.getPluginConfiguration(pluginId);
             }).then(function (saved) {
                 if (!saved.DiagnosticsDefaultApplied || saved.ShowDiagnostics) {
-                    throw new Error('Emby heeft de diagnose-instelling niet als uitgeschakeld bevestigd.');
+                    throw new Error(t('err.cfg_diag_not_confirmed'));
                 }
                 return saved;
             });
@@ -1494,7 +1496,7 @@ var FLAGS = {
                         !!saved.InjectWebClientLoader !== c.InjectWebClientLoader ||
                         saved.TmdbLanguageMode !== c.TmdbLanguageMode ||
                         (c.TmdbLanguageMode === 'manual' && saved.TmdbLanguage !== c.TmdbLanguage)) {
-                        throw new Error('Emby heeft de TMDB-key of taalinstelling niet bevestigd als opgeslagen.');
+                        throw new Error(t('err.cfg_tmdb_not_confirmed'));
                     }
                     return result;
                 });

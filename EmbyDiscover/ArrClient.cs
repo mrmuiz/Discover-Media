@@ -262,16 +262,17 @@ namespace Emby.Plugins.Discover
             }
             if (noTmdb > 0)
                 DiscoverDiagnostics.Add("log.arr.sonarr_serie_s_zonder_tmdbid_die_krijgen", noTmdb);
+            var recentList = list.Where(x => x.tmdbId > 0).Select(x => new RecentEntry { TmdbId = x.tmdbId, HasFile = x.statistics != null && x.statistics.episodeFileCount > 0, Added = x.added }).ToList();
             lock (_seriesCacheLock)
             {
+                // Is er tijdens het ophalen een serie toegevoegd of de cache gewist? Dan is deze lijst verouderd en blijft alles zoals het is.
+                if (gen != _seriesGen) return dict;
                 _seriesTvdbIds = tvdbIds;
                 _seriesPartial = partial;
                 _seriesSeasonCache = seasonStates;
-            }
-            _seriesRecent = list.Where(x => x.tmdbId > 0).Select(x => new RecentEntry { TmdbId = x.tmdbId, HasFile = x.statistics != null && x.statistics.episodeFileCount > 0, Added = x.added }).ToList();
-            lock (_seriesCacheLock)
-            {
-                if (gen == _seriesGen) { _seriesCache = dict; _seriesCacheAt = DateTime.UtcNow; }
+                _seriesRecent = recentList;
+                _seriesCache = dict;
+                _seriesCacheAt = DateTime.UtcNow;
             }
             return dict;
             }
@@ -336,37 +337,36 @@ namespace Emby.Plugins.Discover
             {
                 var dto = _json.DeserializeFromString<SonarrSeriesDto>(createdJson);
                 if (dto == null || dto.id <= 0) return false;
-                lock (_seriesCacheLock) { _seriesGen++; }
-                var cache = _seriesCache;
-                if (cache == null) return true;   // niets bewaard: de volgende keer wordt de lijst toch vers opgehaald
-
-                var cacheCopy = new Dictionary<int, bool>(cache);
-                cacheCopy[tmdbId] = dto.statistics != null && dto.statistics.episodeFileCount > 0;
-
-                var byNumber = new Dictionary<int, SonarrSeasonDto>();
-                if (dto.seasons != null)
-                    foreach (var season in dto.seasons)
-                        if (season != null && season.seasonNumber > 0) byNumber[season.seasonNumber] = season;
-
                 lock (_seriesCacheLock)
                 {
+                    _seriesGen++;
+                    var cache = _seriesCache;
+                    // Niets bewaard: de volgende keer wordt de lijst toch vers opgehaald.
+                    if (cache == null) return true;
+
+                    var cacheCopy = new Dictionary<int, bool>(cache);
+                    cacheCopy[tmdbId] = dto.statistics != null && dto.statistics.episodeFileCount > 0;
+
+                    var byNumber = new Dictionary<int, SonarrSeasonDto>();
+                    if (dto.seasons != null)
+                        foreach (var season in dto.seasons)
+                            if (season != null && season.seasonNumber > 0) byNumber[season.seasonNumber] = season;
+
                     var seasonCopy = new Dictionary<int, Dictionary<int, SonarrSeasonDto>>(_seriesSeasonCache);
                     seasonCopy[tmdbId] = byNumber;
                     _seriesSeasonCache = seasonCopy;
                     var partialCopy = new HashSet<int>(_seriesPartial);
                     partialCopy.Remove(tmdbId);
                     _seriesPartial = partialCopy;
-                }
-                var tvdbCopy = new HashSet<int>(_seriesTvdbIds);
-                if (tvdbId > 0) tvdbCopy.Add(tvdbId);
-                var recent = new List<RecentEntry>(_seriesRecent);
-                recent.Insert(0, new RecentEntry { TmdbId = tmdbId, HasFile = false, Added = dto.added });
-                lock (_seriesCacheLock)
-                {
+
+                    var tvdbCopy = new HashSet<int>(_seriesTvdbIds);
+                    if (tvdbId > 0) tvdbCopy.Add(tvdbId);
                     _seriesTvdbIds = tvdbCopy;
+                    var recent = new List<RecentEntry>(_seriesRecent);
+                    recent.Insert(0, new RecentEntry { TmdbId = tmdbId, HasFile = false, Added = dto.added });
                     _seriesRecent = recent;
-                    _seriesCache = cacheCopy;
-                }   // als laatste: _seriesCacheAt blijft staan, na de gewone 5 minuten volgt een verse lijst
+                    _seriesCache = cacheCopy;   // _seriesCacheAt blijft staan: na de gewone 5 minuten volgt een verse lijst
+                }
                 return true;
             }
             catch (Exception ex)

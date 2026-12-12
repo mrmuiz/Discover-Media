@@ -72,11 +72,30 @@ namespace Emby.Plugins.Discover
         internal static void Release(string key)
         {
             if (key == null) return;
+            lock (InFlightLock) { ReleaseLocked(key); }
+        }
+
+        private static void ReleaseLocked(string key)
+        {
+            int pending;
+            if (!InFlight.TryGetValue(key, out pending)) return;
+            if (pending <= 1) InFlight.Remove(key); else InFlight[key] = pending - 1;
+        }
+
+        /// <summary>
+        /// Bewaart de aanvraag en geeft de reservering in dezelfde stap vrij, zodat er geen moment is
+        /// waarop de aanvraag dubbel telt (opgeslagen én nog gereserveerd).
+        /// </summary>
+        internal static void StoreAndRelease(ref string key, Action store)
+        {
             lock (InFlightLock)
             {
-                int pending;
-                if (!InFlight.TryGetValue(key, out pending)) return;
-                if (pending <= 1) InFlight.Remove(key); else InFlight[key] = pending - 1;
+                try { store(); }
+                finally
+                {
+                    // Sleutel leegmaken in dezelfde stap, zodat de aanroeper nooit dubbel vrijgeeft.
+                    if (key != null) { ReleaseLocked(key); key = null; }
+                }
             }
         }
 
