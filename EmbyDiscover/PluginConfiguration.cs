@@ -15,6 +15,9 @@ namespace Emby.Plugins.Discover
         public string TmdbLanguageMode { get; set; } = "auto";
         public string PluginLanguage { get; set; } = "auto";
         public bool ShowDiagnostics { get; set; } = false;
+        // Gelezen door de instellingenpagina (eenmalige migratie bij openen). Niet weghalen: zonder deze eigenschap
+        // gooit de pagina elke keer een fout en worden de instellingen niet getoond.
+        public bool DiagnosticsDefaultApplied { get; set; } = false;
 
         public string RadarrUrl { get; set; } = "";
         public string RadarrApiKey { get; set; } = "";

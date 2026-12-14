@@ -1,3 +1,9 @@
+## Version 1.4.2.12
+
+Fix for 1.4.2.11, where the settings page could not load.
+
+- **Settings are shown and saved again.** In 1.4.2.11 the settings page stopped while loading, so all fields stayed empty, including the update settings and the version list. The page now loads its settings again.
+
 ## Version 1.4.2.11
 
 Fresh-eyes review of 1.4.2.10. Fixes for races, error handling, cache safety, and a few translation and escaping details.
