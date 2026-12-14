@@ -73,7 +73,6 @@ namespace Emby.Plugins.Discover
 
     public class OmbiEnabledDto { public bool enabled { get; set; } }
     public class OmbiRadarrSettingsDto { public OmbiEnabledDto radarr { get; set; } public OmbiEnabledDto radarr4K { get; set; } }
-    public class OmbiCountDto { public int pending { get; set; } public int approved { get; set; } public int available { get; set; } public int denied { get; set; } }
 
     /// <summary>
     /// Aanvragen via Ombi in plaats van rechtstreeks naar Radarr/Sonarr. Ombi beheert zelf zijn Radarr- en

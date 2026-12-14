@@ -397,7 +397,7 @@ var FLAGS = {
         var html = '<option value="auto"></option>';
         for (var i = 0; i < languages.length; i++) {
             var lang = languages[i];
-            html += '<option value="' + lang.Culture + '">' + (lang.Name || lang.Culture) + '</option>';
+            html += '<option value="' + esc(lang.Culture) + '">' + esc(lang.Name || lang.Culture) + '</option>';
         }
         select.innerHTML = html;
         select.options[0].textContent = t('cfg.follow_emby_server_language');

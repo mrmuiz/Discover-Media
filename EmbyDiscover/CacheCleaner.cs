@@ -92,11 +92,17 @@ namespace Emby.Plugins.Discover
         private static List<FileInfo> Cards() { return Files("discover-cards", "card-*.mp4"); }
         private static List<FileInfo> Tiles() { return Files("discover-tiles", "tile-*.jpg", "logo-*.png"); }
 
+        // Een bestand dat tussen het lijsten en het meten verdwijnt, telt als 0 bytes in plaats van de hele opruiming af te breken.
+        private static long Size(FileInfo f)
+        {
+            try { return f.Length; } catch { return 0; }
+        }
+
         internal static Stats GetStats()
         {
             var s = new Stats();
-            foreach (var f in Cards()) { s.CardFiles++; s.CardBytes += f.Length; }
-            foreach (var f in Tiles()) { s.TileFiles++; s.TileBytes += f.Length; }
+            foreach (var f in Cards()) { s.CardFiles++; s.CardBytes += Size(f); }
+            foreach (var f in Tiles()) { s.TileFiles++; s.TileBytes += Size(f); }
             return s;
         }
 
@@ -112,7 +118,7 @@ namespace Emby.Plugins.Discover
 
                 Action<FileInfo> delete = f =>
                 {
-                    try { var len = f.Length; f.Delete(); removed++; freed += len; } catch { }
+                    try { var len = Size(f); f.Delete(); removed++; freed += len; } catch { }
                 };
 
                 var keep = new List<FileInfo>();
@@ -136,11 +142,11 @@ namespace Emby.Plugins.Discover
                 if (!all && cfg.MaxCacheMb > 0)
                 {
                     long max = (long)cfg.MaxCacheMb * 1024 * 1024;
-                    long total = keep.Sum(f => f.Length) + fixedBytes;
+                    long total = keep.Sum(f => Size(f)) + fixedBytes;
                     foreach (var f in keep.OrderBy(x => x.LastWriteTimeUtc))
                     {
                         if (total <= max) break;
-                        long len = f.Length;
+                        long len = Size(f);
                         int before = removed;
                         delete(f);
                         if (removed > before) total -= len;

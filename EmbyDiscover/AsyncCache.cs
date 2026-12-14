@@ -72,7 +72,7 @@ namespace Emby.Plugins.Discover
                 if (work == null) { return Task.FromResult(default(T)); }
 
                 _map[key] = new Entry { At = DateTime.UtcNow, Work = work };
-                CacheLimit.Trim(_map, _max, e => e.At);
+                CacheLimit.Trim(_map, _max, e => e.Work.IsCompleted ? e.At : DateTime.MaxValue);
                 return work;
             }
         }

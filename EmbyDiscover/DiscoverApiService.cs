@@ -1455,7 +1455,8 @@ namespace Emby.Plugins.Discover
                 _logger.Error("Discover: request failed: {0}", ex.Message);
                 DiscoverDiagnostics.Add("log.api.fout_aanvraag_webpagina", ex.Message);
                 DiscoverDiagnostics.CountRequest(false);
-                res.Message = ex.Message;
+                // HTTP-fouten van Radarr/Sonarr/Seerr bevatten de antwoordtekst; die blijft in het logboek.
+                res.Message = ex is System.Net.Http.HttpRequestException ? DiscoverLanguage.T("api.upstream_failed", ex.Message) : ex.Message;
             }
             finally
             {
@@ -1520,7 +1521,7 @@ namespace Emby.Plugins.Discover
             {
                 _logger.Error("Discover: removal failed: {0}", ex.Message);
                 DiscoverDiagnostics.Add("log.api.fout_verwijderen", ex.Message);
-                res.Message = ex.Message;
+                res.Message = ex is System.Net.Http.HttpRequestException ? DiscoverLanguage.T("api.upstream_failed", ex.Message) : ex.Message;
             }
             return res;
         }

@@ -966,5 +966,11 @@
   "err.cfg_diag_not_confirmed": "Emby heeft de diagnose-instelling niet als uitgeschakeld bevestigd.",
   "err.cfg_tmdb_not_confirmed": "Emby heeft de TMDB-key of taalinstelling niet bevestigd als opgeslagen.",
   "api.search_results": "Zoekresultaten",
-  "err.update_not_github": "De download komt niet van GitHub. Er is niets gewijzigd."
+  "err.update_not_github": "De download komt niet van GitHub. Er is niets gewijzigd.",
+  "api.upstream_failed": "De server gaf een fout: {0}",
+  "log.arr.http_fout": "Radarr/Sonarr antwoordde met HTTP {0}: {1}",
+  "ui.audience_short": "PUB",
+  "err.card_not_ready": "De clip is nog niet klaar.",
+  "err.font_missing": "Lettertype ontbreekt in de DLL: {0}",
+  "err.update_too_large": "De update is te groot (meer dan 64 MB)."
 }

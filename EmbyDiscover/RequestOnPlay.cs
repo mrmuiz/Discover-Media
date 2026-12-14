@@ -179,7 +179,13 @@ namespace Emby.Plugins.Discover
                                             : await _tmdb.GetMovie(tmdbId, CancellationToken.None).ConfigureAwait(false);
                                 RequestAccess.StoreAndRelease(ref reservedKey, () => RequestStore.Add(_json, userId, tv, it, tmdbId));
                             }
-                            catch (Exception ex) { DiscoverDiagnostics.Add("log.play.aanvraag_afspelen_onthouden_mislukt", ex.Message); }
+                            catch (Exception ex)
+                            {
+                                // De aanvraag is al gedaan. Zonder titelgegevens toch bewaren, anders telt hij niet mee voor de limiet.
+                                DiscoverDiagnostics.Add("log.play.aanvraag_afspelen_onthouden_mislukt", ex.Message);
+                                try { RequestAccess.StoreAndRelease(ref reservedKey, () => RequestStore.Add(_json, userId, tv, null, tmdbId)); }
+                                catch (Exception ex2) { DiscoverDiagnostics.Add("log.play.aanvraag_afspelen_onthouden_mislukt", ex2.Message); }
+                            }
                         }
                         DownloadQueue.Invalidate();
                         _logger.Info("Discover: request via Play {0}: {1}", ext, msg);

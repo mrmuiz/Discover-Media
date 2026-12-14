@@ -1222,7 +1222,7 @@ namespace Emby.Plugins.Discover
                         // Emby heeft het verzoek zelf afgebroken (bv. detailpagina gesloten): geen vaste clip teruggeven,
                         // de kaart wordt op de achtergrond afgemaakt en staat bij de volgende keer klaar.
                         ct.ThrowIfCancellationRequested();
-                        throw new TimeoutException("card not ready yet");
+                        throw new TimeoutException(DiscoverLanguage.T("err.card_not_ready"));
                     }
                     var card = await cardTask.ConfigureAwait(false);
                     DiscoverDiagnostics.Add("log.channel.kaartclip", card);

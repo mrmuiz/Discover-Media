@@ -535,7 +535,7 @@ namespace Emby.Plugins.Discover
             var asm = typeof(FolderTile).Assembly;
             using (var src = asm.GetManifestResourceStream(typeof(FolderTile).Namespace + ".Resources." + name))
             {
-                if (src == null) throw new InvalidOperationException("Font missing in the DLL: " + name);
+                if (src == null) throw new InvalidOperationException(DiscoverLanguage.T("err.font_missing", name));
                 using (var dst = File.Create(target)) { src.CopyTo(dst); }
             }
         }

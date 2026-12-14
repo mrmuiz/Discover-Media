@@ -1,3 +1,23 @@
+## Version 1.4.2.11
+
+Fresh-eyes review of 1.4.2.10. Fixes for races, error handling, cache safety, and a few translation and escaping details.
+
+- **Requests are not added twice.** Two people requesting the same title at the same moment no longer both send an add to Radarr or Sonarr. The check and the add now run one at a time.
+- **Radarr movie list stays correct while you add movies.** A list fetched while a movie was being added is no longer stored over the newer state.
+- **Sonarr v5 writes are not repeated on v3.** A failed add or change on v5 is no longer sent again to v3 when v5 did answer. Only missing v5 endpoints and connection failures fall back to v3.
+- **Error messages no longer show server responses.** Radarr, Sonarr, Seerr and Ombi error bodies are written to the diagnostics log; the message shown in Discover has the status and a short text only.
+- **Play-triggered requests are always counted.** If the TMDB details fail after a request started from Play, the request is still stored and counts toward the limit.
+- **IMDb scores: a failed lookup is retried.** A TMDB error is no longer remembered for seven days as "no IMDb id".
+- **IMDb dataset: a bad download does not replace the good file.** The new file is checked before it replaces the old one, and the scores are loaded as one consistent set.
+- **Cache cleaner and statistics survive a file disappearing.** A file that is removed while the cache is being measured counts as zero bytes instead of stopping the clean-up.
+- **Web client loader: no double apply.** Applying the loader from a settings save and from the background check is now serialised.
+- **Update download is size-limited.** An update larger than 64 MB is refused before it is kept in memory.
+- **Lookup cache keeps lookups in progress.** When old entries are dropped, finished lookups go first.
+- **Settings page: safer text.** Language names and person ids are escaped in the settings and Discover pages.
+- **Dates and names follow the interface language.** Discover now uses the locale of the chosen language for dates and language names, not only Dutch, German and Norwegian.
+- **More texts are translatable.** The audience label, the "clip not ready" message and the missing-font message now come from the language files.
+- **Clean-up.** Unused code removed (an old language constant, an unused note, an unused setting flag and an unused DTO). Outdated comments about the loader setting corrected. The settings page script now starts in strict mode.
+
 ## Version 1.4.2.10
 
 - **Most texts are now translated.** About 240 texts that were English in most languages (admin notices, log messages, row and error texts) now have a translation in cs, da, de, es, fr, it, ja, nb, pl, pt-br, ru, sv, zh-cn and zh-tw. Brand names and a few technical terms stay in English on purpose.

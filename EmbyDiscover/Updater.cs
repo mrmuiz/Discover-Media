@@ -167,7 +167,26 @@ namespace Emby.Plugins.Discover
                 // Alleen downloads van GitHub zelf, ook al komt de download-URL uit de GitHub-API.
                 if (string.IsNullOrEmpty(pick.DownloadUrl) || !pick.DownloadUrl.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException(DiscoverLanguage.T("err.update_not_github"));
-                var bytes = await Http.GetByteArrayAsync(pick.DownloadUrl).ConfigureAwait(false);
+                // Een DLL van de plugin is een paar MB; alles daarboven is geen update. Begrenzen voor we het geheugen vullen.
+                const long maxBytes = 64L * 1024 * 1024;
+                byte[] bytes;
+                using (var resp = await Http.GetAsync(pick.DownloadUrl, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
+                {
+                    resp.EnsureSuccessStatusCode();
+                    if (resp.Content.Headers.ContentLength > maxBytes) throw new InvalidOperationException(DiscoverLanguage.T("err.update_too_large"));
+                    using (var src = await resp.Content.ReadAsStreamAsync().ConfigureAwait(false))
+                    using (var ms = new MemoryStream())
+                    {
+                        var buf = new byte[81920];
+                        int n;
+                        while ((n = await src.ReadAsync(buf, 0, buf.Length).ConfigureAwait(false)) > 0)
+                        {
+                            ms.Write(buf, 0, n);
+                            if (ms.Length > maxBytes) throw new InvalidOperationException(DiscoverLanguage.T("err.update_too_large"));
+                        }
+                        bytes = ms.ToArray();
+                    }
+                }
                 if (bytes.Length < 1024 || bytes[0] != (byte)'M' || bytes[1] != (byte)'Z')
                     throw new InvalidOperationException(DiscoverLanguage.T("err.update_not_dll"));
                 if (pick.Size > 0 && bytes.Length != pick.Size)

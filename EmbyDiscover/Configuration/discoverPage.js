@@ -1,4 +1,5 @@
 define([], function() {
+    "use strict";
 function dcBottomBarOffset(self) {
     // Height of a fixed bar at the bottom of the screen (Emby app tab bar: Start, Search, Downloads, Live TV),
     // so a toast can sit above it instead of behind it. 0 when there is none.
@@ -24,8 +25,26 @@ function dcBottomBarOffset(self) {
         return best;
     } catch (e) { return 0; }
 }
-    "use strict";
     var uiLanguage = "nl";
+
+    // Taalcode van de interface ("nl", "de", "nb", "pt-br", ...) uit een cultuurcode van de browser of de server.
+    function uiCode(lc) {
+        lc = String(lc || "").toLowerCase();
+        if (lc.indexOf("pt-br") === 0) { return "pt-br"; }
+        if (lc.indexOf("zh-tw") === 0 || lc.indexOf("zh-hant") === 0) { return "zh-tw"; }
+        if (lc.indexOf("zh") === 0) { return "zh-cn"; }
+        var p = lc.split("-")[0];
+        if (p === "nn" || p === "no") { p = "nb"; }
+        if (p === "pt") { return "pt-br"; }
+        return ["nl", "de", "nb", "sv", "da", "fr", "es", "it", "pl", "cs", "ru", "ja", "en"].indexOf(p) >= 0 ? p : "en";
+    }
+
+    // Locale voor datums en namen, bij de taal van de interface.
+    function uiLocale(code) {
+        var m = { nl: "nl-NL", de: "de-DE", nb: "nb-NO", sv: "sv-SE", da: "da-DK", fr: "fr-FR", es: "es-ES", it: "it-IT",
+            pl: "pl-PL", cs: "cs-CZ", ru: "ru-RU", ja: "ja-JP", "pt-br": "pt-BR", "zh-cn": "zh-CN", "zh-tw": "zh-TW", en: "en-GB" };
+        return m[code] || "en-GB";
+    }
 
 
     function esc(s) {
@@ -75,6 +94,7 @@ function dcBottomBarOffset(self) {
         "ui.announced": "Announced",
         "ui.announced_2": "Announced",
         "ui.audience": "audience",
+        "ui.audience_short": "AUD",
         "ui.back": "Back",
         "ui.back_to_top": "Back to top",
         "ui.born": "Born: ",
@@ -283,7 +303,7 @@ function dcBottomBarOffset(self) {
         var embedded = !!(params && params.embedded);
         if (embedded) {
             var lc = String(document.documentElement.lang || "").toLowerCase();
-            uiLanguage = lc.indexOf("nl") === 0 ? "nl" : lc.indexOf("de") === 0 ? "de" : lc.indexOf("nb") === 0 || lc.indexOf("nn") === 0 || lc.indexOf("no") === 0 ? "no" : "en"
+            uiLanguage = uiCode(lc)
         }
 
         function applyAccent(hex) {
@@ -1323,7 +1343,7 @@ function dcBottomBarOffset(self) {
         function langName(code) {
             try {
                 if (window.Intl && Intl.DisplayNames) {
-                    var dn = new Intl.DisplayNames([uiLanguage === "nl" ? "nl" : uiLanguage === "de" ? "de" : uiLanguage === "no" ? "nb" : "en"], {
+                    var dn = new Intl.DisplayNames([uiLocale(uiLanguage)], {
                         type: "language"
                     });
                     return dn.of(code) || code
@@ -1538,7 +1558,7 @@ function dcBottomBarOffset(self) {
 
         function personHtml(p) {
             var dep = p.Department === "Directing" ? t('ui.director_2') : p.Department === "Acting" ? t('ui.actor') : p.Department || "";
-            return '<div class="dcPerson focusable" tabindex="0" role="button" data-pid="' + p.Id + '" data-name="' + esc(p.Name) + '">' + '<div class="dcPersonPhoto"' + (p.Photo ? ' style="background-image:url(&quot;' + esc(p.Photo) + '&quot;)"' : "") + "></div>" + '<div class="dcPersonName">' + esc(p.Name) + "</div>" + (dep ? '<div class="dcPersonDep">' + esc(dep) + "</div>" : "") + "</div>"
+            return '<div class="dcPerson focusable" tabindex="0" role="button" data-pid="' + esc(p.Id) + '" data-name="' + esc(p.Name) + '">' + '<div class="dcPersonPhoto"' + (p.Photo ? ' style="background-image:url(&quot;' + esc(p.Photo) + '&quot;)"' : "") + "></div>" + '<div class="dcPersonName">' + esc(p.Name) + "</div>" + (dep ? '<div class="dcPersonDep">' + esc(dep) + "</div>" : "") + "</div>"
         }
 
         function findEmbyPerson(pid, name) {
@@ -1595,7 +1615,7 @@ function dcBottomBarOffset(self) {
                 return d
             }
             try {
-                return dt.toLocaleDateString(uiLanguage === "nl" ? "nl-NL" : uiLanguage === "de" ? "de-DE" : uiLanguage === "no" ? "nb-NO" : "en-GB", {
+                return dt.toLocaleDateString(uiLocale(uiLanguage), {
                     day: "numeric",
                     month: "long",
                     year: "numeric"
@@ -2169,7 +2189,7 @@ function dcBottomBarOffset(self) {
             api("GET", "Discover/Home", { Lang: viewerLang() }).then(function(r) {
                 if (r && r.Strings) { STR = r.Strings; }
                 var culture = String(r.LanguageAuto && document.documentElement.lang || r.Language || "").toLowerCase();
-                uiLanguage = culture.indexOf("nl") === 0 ? "nl" : culture.indexOf("de") === 0 ? "de" : culture.indexOf("nb") === 0 || culture.indexOf("nn") === 0 || culture.indexOf("no") === 0 ? "no" : "en";
+                uiLanguage = uiCode(culture);
                 input.placeholder = t('ui.search_movies_and_series');
                 if (r.Message) {
                     content.innerHTML = '<div class="dcMsg">' + esc(r.Message) + "</div>";
@@ -3092,7 +3112,7 @@ function dcBottomBarOffset(self) {
                         h += '<span class="dcRate mc' + (mc < 40 ? " low" : mc < 61 ? " mid" : "") + '" title="Metacritic"><b>MC</b>' + esc(r.Metacritic) + "</span>"
                     }
                     if (r.Audience) {
-                        h += '<span class="dcRate pop" title="Rotten Tomatoes \xb7 ' + esc(t('ui.audience')) + '"><b>POP</b>' + esc(r.Audience) + "</span>"
+                        h += '<span class="dcRate pop" title="Rotten Tomatoes \xb7 ' + esc(t('ui.audience')) + '"><b>' + esc(t('ui.audience_short')) + '</b>' + esc(r.Audience) + "</span>"
                     }
                     if (r.Letterboxd) {
                         h += '<span class="dcRate lb" title="Letterboxd (/5)"><b>LB</b>' + esc(r.Letterboxd) + "</span>"
@@ -3130,7 +3150,7 @@ function dcBottomBarOffset(self) {
                     var initials = String(p.Name || "?").split(/\s+/).map(function(w) {
                         return w.charAt(0)
                     }).slice(0, 2).join("");
-                    return '<button type="button" class="dcCastP" data-pid="' + p.Id + '" data-name="' + esc(p.Name) + '" title="' + esc(p.Name) + '">' + '<div class="dcCastPh"' + (p.Photo ? ' style="background-image:url(&quot;' + esc(p.Photo) + '&quot;)">' : ">" + esc(initials)) + "</div>" + '<div class="dcCastN">' + esc(p.Name) + "</div>" + (p.Character ? '<div class="dcCastR">' + esc(p.Character) + "</div>" : "") + "</button>"
+                    return '<button type="button" class="dcCastP" data-pid="' + esc(p.Id) + '" data-name="' + esc(p.Name) + '" title="' + esc(p.Name) + '">' + '<div class="dcCastPh"' + (p.Photo ? ' style="background-image:url(&quot;' + esc(p.Photo) + '&quot;)">' : ">" + esc(initials)) + "</div>" + '<div class="dcCastN">' + esc(p.Name) + "</div>" + (p.Character ? '<div class="dcCastR">' + esc(p.Character) + "</div>" : "") + "</button>"
                 }).join("");
                 castEl.scrollLeft = 0;
                 updateCastArrows();

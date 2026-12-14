@@ -8,8 +8,6 @@ namespace Emby.Plugins.Discover
         public const string Auto = "auto";
         public const string English = "en-US";
         public const string Dutch = "nl-NL";
-        public const string German = "de-DE";
-        public const string Norwegian = "nb-NO";
 
         /// <summary>
         /// De talen die de plugin kent, op volgorde van de keuzelijst. De naam staat in de taal zelf,

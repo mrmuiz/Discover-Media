@@ -27,9 +27,6 @@ namespace Emby.Plugins.Discover
         /// <summary>De talen die er zijn, Engels eerst. Leeg zolang er niets geladen is.</summary>
         internal static IReadOnlyList<string> Codes { get { Ensure(); return _codes; } }
 
-        /// <summary>Korte melding voor de statuspagina: hoeveel talen en wat er misging.</summary>
-        internal static string LoadNote { get { Ensure(); return _loadNote; } }
-
         internal static void Reload()
         {
             lock (Gate) { _tables = null; }

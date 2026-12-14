@@ -31,6 +31,12 @@ namespace Emby.Plugins.Discover
 
         private static Dictionary<int, bool> _movieCache;
         private static DateTime _movieCacheAt;
+        // Verhoogd bij elke wijziging aan de filmlijst (zoals _seriesGen); een lijst die tijdens een wijziging is opgehaald, wordt niet bewaard.
+        private static int _movieGen;
+        private static readonly object _movieCacheLock = new object();
+        // Controleren-of-al-aanwezig en toevoegen gebeuren onder één slot, zodat twee gelijktijdige aanvragen niet allebei toevoegen.
+        private static readonly SemaphoreSlim _addMovieLock = new SemaphoreSlim(1, 1);
+        private static readonly SemaphoreSlim _addSeriesLock = new SemaphoreSlim(1, 1);
         private static Dictionary<int, bool> _seriesCache;
         private static DateTime _seriesCacheAt;
         // Verhoogd bij elke wijziging aan de serielijst; een lijst die tijdens een wijziging is opgehaald, wordt niet bewaard.
@@ -107,7 +113,11 @@ namespace Emby.Plugins.Discover
             {
                 var text = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
                 if (!resp.IsSuccessStatusCode)
-                    throw new HttpRequestException((int)resp.StatusCode + " " + resp.ReasonPhrase + ": " + text);
+                {
+                    // De antwoordtekst hoort in het logboek; de melding die de gebruiker ziet bevat alleen de statuscode.
+                    DiscoverDiagnostics.Add("log.arr.http_fout", (int)resp.StatusCode, (text ?? "").Length > 500 ? text.Substring(0, 500) : text);
+                    throw new HttpRequestException((int)resp.StatusCode + " " + resp.ReasonPhrase);
+                }
                 return text;
             }
         }
@@ -176,13 +186,20 @@ namespace Emby.Plugins.Discover
             if (cachedNow != null && DateTime.UtcNow - _movieCacheAt < CacheTtl) return cachedNow;
 
             var cfg = Plugin.GetCurrentConfiguration();
+            int gen;
+            lock (_movieCacheLock) { gen = _movieGen; }
             var text = await Send(HttpMethod.Get, cfg.RadarrUrl, cfg.RadarrApiKey, "/api/v3/movie", null, ct).ConfigureAwait(false);
             var list = _json.DeserializeFromString<List<RadarrMovieDto>>(text) ?? new List<RadarrMovieDto>();
 
             var dict = new Dictionary<int, bool>();
             foreach (var m in list) dict[m.tmdbId] = m.hasFile;
-            _movieRecent = list.Where(m => m.tmdbId > 0).Select(m => new RecentEntry { TmdbId = m.tmdbId, HasFile = m.hasFile, Added = m.added }).ToList();
-            _movieCache = dict; _movieCacheAt = DateTime.UtcNow;
+            lock (_movieCacheLock)
+            {
+                // Is er in de tussentijd een film toegevoegd of de cache gewist, dan is deze lijst al verouderd: niet bewaren.
+                if (gen != _movieGen) return dict;
+                _movieRecent = list.Where(m => m.tmdbId > 0).Select(m => new RecentEntry { TmdbId = m.tmdbId, HasFile = m.hasFile, Added = m.added }).ToList();
+                _movieCache = dict; _movieCacheAt = DateTime.UtcNow;
+            }
             return dict;
             }
             finally { _movieLock.Release(); }
@@ -378,7 +395,7 @@ namespace Emby.Plugins.Discover
 
         public static void InvalidateCaches()
         {
-            _movieCache = null;
+            lock (_movieCacheLock) { _movieGen++; _movieCache = null; }
             lock (_seriesCacheLock) { _seriesGen++; _seriesCache = null; }
             RequestHub.Invalidate();
             lock (_seriesCacheLock) { _seriesSeasonCache = new Dictionary<int, Dictionary<int, SonarrSeasonDto>>(); }
@@ -405,7 +422,6 @@ namespace Emby.Plugins.Discover
             return list[0].path;
         }
 
-        /// <returns>true = nieuw toegevoegd, false = stond al in Radarr.</returns>
         /// <summary>Radarr's minimumAvailability: the given value when valid, else the setting, else "released".</summary>
         internal static string MinimumAvailability(string wanted)
         {
@@ -418,6 +434,7 @@ namespace Emby.Plugins.Discover
             return "released";
         }
 
+        /// <returns>true = nieuw toegevoegd, false = stond al in Radarr.</returns>
         public async Task<bool> AddMovie(int tmdbId, string title, int year, CancellationToken ct, object embyUserId = null, string minimumAvailability = null, string alias = null, bool allowOwnerFallback = false)
         {
             if (RequestHub.External)
@@ -432,6 +449,14 @@ namespace Emby.Plugins.Discover
             if (!RadarrConfigured) throw new InvalidOperationException(DiscoverLanguage.T("arr.radarr_is_not_configured"));
             var cfg = Plugin.GetCurrentConfiguration();
 
+            await _addMovieLock.WaitAsync(ct).ConfigureAwait(false);
+            try { return await AddMovieLocked(tmdbId, title, year, ct, minimumAvailability).ConfigureAwait(false); }
+            finally { _addMovieLock.Release(); }
+        }
+
+        private async Task<bool> AddMovieLocked(int tmdbId, string title, int year, CancellationToken ct, string minimumAvailability)
+        {
+            var cfg = Plugin.GetCurrentConfiguration();
             var states = await GetMovieStates(ct).ConfigureAwait(false);
             if (states.ContainsKey(tmdbId)) return await ExtendExistingMovie(tmdbId, title, ct).ConfigureAwait(false);
 
@@ -457,14 +482,18 @@ namespace Emby.Plugins.Discover
         {
             try
             {
-                var cache = _movieCache;
-                if (cache == null) { return true; }   // niets bewaard: de volgende keer wordt de lijst toch vers opgehaald
-                var copy = new Dictionary<int, bool>(cache);
-                copy[tmdbId] = false;                 // net aangevraagd, dus nog geen bestand
-                var recent = new List<RecentEntry>(_movieRecent);
-                recent.Insert(0, new RecentEntry { TmdbId = tmdbId, HasFile = false, Added = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) });
-                _movieRecent = recent;
-                _movieCache = copy;                   // als laatste: _movieCacheAt blijft staan, na de gewone 5 minuten volgt een verse lijst
+                lock (_movieCacheLock)
+                {
+                    _movieGen++;                      // een lijst die nu nog wordt opgehaald, mag dit niet overschrijven
+                    var cache = _movieCache;
+                    if (cache == null) { return true; }   // niets bewaard: de volgende keer wordt de lijst toch vers opgehaald
+                    var copy = new Dictionary<int, bool>(cache);
+                    copy[tmdbId] = false;                 // net aangevraagd, dus nog geen bestand
+                    var recent = new List<RecentEntry>(_movieRecent);
+                    recent.Insert(0, new RecentEntry { TmdbId = tmdbId, HasFile = false, Added = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) });
+                    _movieRecent = recent;
+                    _movieCache = copy;                   // als laatste: _movieCacheAt blijft staan, na de gewone 5 minuten volgt een verse lijst
+                }
                 return true;
             }
             catch (Exception ex)
@@ -593,6 +622,14 @@ namespace Emby.Plugins.Discover
             if (!SonarrConfigured) throw new InvalidOperationException(DiscoverLanguage.T("arr.sonarr_is_not_configured"));
             var cfg = Plugin.GetCurrentConfiguration();
 
+            await _addSeriesLock.WaitAsync(ct).ConfigureAwait(false);
+            try { return await AddSeriesLocked(tmdbId, tvdbId, title, seasons, ct).ConfigureAwait(false); }
+            finally { _addSeriesLock.Release(); }
+        }
+
+        private async Task<bool> AddSeriesLocked(int tmdbId, int tvdbId, string title, int[] seasons, CancellationToken ct)
+        {
+            var cfg = Plugin.GetCurrentConfiguration();
             var states = await GetSeriesStates(ct).ConfigureAwait(false);
             if (states.ContainsKey(tmdbId) || _seriesTvdbIds.Contains(tvdbId))
                 return await ExtendExistingSeries(tmdbId, tvdbId, title, seasons, ct).ConfigureAwait(false);
@@ -864,6 +901,10 @@ namespace Emby.Plugins.Discover
             catch (Exception ex)
             {
                 bool v5Missing = ex is HttpRequestException && ex.Message.StartsWith("404", StringComparison.Ordinal);
+                // Heeft v5 wel geantwoord (dus geen verbindingsfout) en is het geen "onbekend endpoint", dan is de schrijfactie
+                // al verwerkt of afgewezen. Dan niets opnieuw naar v3 sturen: dat zou een toevoeging of wijziging dubbel doen.
+                bool answered = ex is HttpRequestException && ex.Message.Length > 0 && char.IsDigit(ex.Message[0]);
+                if (!v5Missing && answered && method != HttpMethod.Get) throw;
                 // Mislukt v5 maar lukt v3, dan kent deze Sonarr v5 niet; mislukt v3 ook, dan lag het niet aan de versie.
                 var result = await Send(method, cfg.SonarrUrl, cfg.SonarrApiKey, "/api/v3" + path, body, CancellationToken.None).ConfigureAwait(false);
                 // Alleen een 404 op v5 betekent dat deze Sonarr v5 niet kent; een tijdelijke fout onthouden we niet.

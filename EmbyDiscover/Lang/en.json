@@ -966,5 +966,11 @@
   "err.cfg_diag_not_confirmed": "Emby did not confirm the diagnostics setting as disabled.",
   "err.cfg_tmdb_not_confirmed": "Emby did not confirm the TMDB key or language setting as saved.",
   "api.search_results": "Search results",
-  "err.update_not_github": "The download is not from GitHub. Nothing was changed."
+  "err.update_not_github": "The download is not from GitHub. Nothing was changed.",
+  "api.upstream_failed": "The server returned an error: {0}",
+  "log.arr.http_fout": "Radarr/Sonarr answered HTTP {0}: {1}",
+  "ui.audience_short": "AUD",
+  "err.card_not_ready": "The clip is not ready yet.",
+  "err.font_missing": "Font missing in the DLL: {0}",
+  "err.update_too_large": "The update is too large (more than 64 MB)."
 }

@@ -62,13 +62,18 @@ namespace Emby.Plugins.Discover
         private static readonly TimeSpan MaxAge = TimeSpan.FromDays(7);
         private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromMinutes(3) };
         private static readonly object Gate = new object();
-        private static int[] _ids = new int[0];
-        private static int[] _vals = new int[0];
+        private sealed class Snapshot
+        {
+            public readonly int[] Ids;
+            public readonly int[] Vals;
+            public Snapshot(int[] ids, int[] vals) { Ids = ids; Vals = vals; }
+        }
+        private static Snapshot _data = new Snapshot(new int[0], new int[0]);
         private static DateTime _loadedFrom = DateTime.MinValue;
         private static bool _busy;
         private static DateTime _lastFail = DateTime.MinValue;
 
-        public static int Count { get { return _ids.Length; } }
+        public static int Count { get { return _data.Ids.Length; } }
         public static string Info { get; private set; }
 
         private static string FilePath()
@@ -133,6 +138,9 @@ namespace Emby.Plugins.Discover
                     using (var dst = new FileStream(tmp, FileMode.Create, FileAccess.Write))
                         await src.CopyToAsync(dst).ConfigureAwait(false);
                 }
+                // Pas vervangen als het nieuwe bestand echt de dataset is; een kapot of afgekapt
+                // download mag het goede bestand van de vorige week niet overschrijven.
+                CheckDataset(tmp);
                 // Eén stap, zodat er nooit een moment is zonder bruikbaar bestand.
                 if (File.Exists(path)) File.Replace(tmp, path, null);
                 else File.Move(tmp, path);
@@ -144,6 +152,19 @@ namespace Emby.Plugins.Discover
                 throw;
             }
             DiscoverDiagnostics.Add("log.imdb.imdb_dataset_ververst");
+        }
+
+        // Controleert de kop van het gedownloade bestand (gzip en de verwachte kolomnamen).
+        private static void CheckDataset(string path)
+        {
+            using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read))
+            using (var gz = new GZipStream(fs, CompressionMode.Decompress))
+            using (var rd = new StreamReader(gz))
+            {
+                var head = rd.ReadLine();
+                if (head == null || !head.StartsWith("tconst", StringComparison.Ordinal))
+                    throw new InvalidDataException("IMDb dataset heeft een onverwachte kop.");
+            }
         }
 
         private static void Load(string path)
@@ -173,7 +194,9 @@ namespace Emby.Plugins.Discover
             }
             var ia = ids.ToArray(); var va = vals.ToArray();
             Array.Sort(ia, va);
-            _ids = ia; _vals = va; _loadedFrom = stamp;
+            // Eén verwijzing naar één geheel: lezers zien nooit ids van de ene en waarden van de andere lading.
+            _data = new Snapshot(ia, va);
+            _loadedFrom = stamp;
             Info = ia.Length + " titels (" + stamp.ToLocalTime().ToString("yyyy-MM-dd") + ")";
             DiscoverDiagnostics.Add("log.imdb.imdb_dataset_geladen", Info);
         }
@@ -183,10 +206,10 @@ namespace Emby.Plugins.Discover
             rating = null; votes = 0;
             int id;
             if (string.IsNullOrEmpty(imdbId) || imdbId.Length < 3 || !int.TryParse(imdbId.Substring(2), NumberStyles.None, CultureInfo.InvariantCulture, out id)) return false;
-            var ids = _ids; var vals = _vals;
-            var ix = Array.BinarySearch(ids, id);
+            var data = _data;
+            var ix = Array.BinarySearch(data.Ids, id);
             if (ix < 0) return false;
-            var v = vals[ix];
+            var v = data.Vals[ix];
             rating = ((v >> 24) / 10.0).ToString("0.0", CultureInfo.InvariantCulture);
             votes = v & 0xFFFFFF;
             return true;
@@ -210,14 +233,17 @@ namespace Emby.Plugins.Discover
                 if (tv)
                 {
                     var ext = await _tmdb.GetTvExternalIds(tmdbId, CancellationToken.None).ConfigureAwait(false);
-                    id = ext == null ? null : ext.imdb_id;
+                    if (ext == null) throw new InvalidOperationException("TMDB gaf geen antwoord voor serie " + tmdbId);
+                    id = ext.imdb_id;
                 }
                 else
                 {
                     var x = await _tmdb.GetExtraCached(false, tmdbId, CancellationToken.None).ConfigureAwait(false);
-                    id = x == null ? null : x.imdb_id;
+                    if (x == null) throw new InvalidOperationException("TMDB gaf geen antwoord voor film " + tmdbId);
+                    id = x.imdb_id;
                 }
-                // Leeg antwoord mag bewaard worden (de titel heeft gewoon geen IMDb-id); een fout niet.
+                // Een fout (x == null) gooien: een afgebroken Task wordt niet bewaard en de volgende keer opnieuw geprobeerd.
+                // Een leeg id is wel een geldig antwoord (de titel heeft gewoon geen IMDb-id) en mag bewaard worden.
                 return id ?? "";
             });
         }

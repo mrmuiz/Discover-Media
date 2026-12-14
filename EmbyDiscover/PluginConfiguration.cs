@@ -15,7 +15,6 @@ namespace Emby.Plugins.Discover
         public string TmdbLanguageMode { get; set; } = "auto";
         public string PluginLanguage { get; set; } = "auto";
         public bool ShowDiagnostics { get; set; } = false;
-        public bool DiagnosticsDefaultApplied { get; set; } = false;
 
         public string RadarrUrl { get; set; } = "";
         public string RadarrApiKey { get; set; } = "";

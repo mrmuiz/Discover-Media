@@ -8,12 +8,13 @@ using MediaBrowser.Model.Logging;
 namespace Emby.Plugins.Discover
 {
     /// <summary>
-    /// Zet (optioneel) de lader in de index.html van de Emby-webclient, zodat een tik op de tegel/menu-ingang
+    /// Zet de lader in de index.html van de Emby-webclient, zodat een tik op de tegel/menu-ingang
     /// "Discover Media" meteen de Discover-pagina opent en de Aanvragen-knop overal werkt. Wordt bij elke start
-    /// opnieuw toegepast (Emby-updates overschrijven de webclient) en netjes verwijderd als de instelling uit staat.
+    /// opnieuw toegepast (Emby-updates overschrijven de webclient). De lader blijft altijd staan; de instelling
+    /// "tegel opent Discover" wordt tijdens het draaien uit de server gelezen (/Discover/LoaderConfig).
     ///
     /// Alles is defensief: lukt het niet (map niet gevonden, geen schrijfrechten), dan logt het dat en blijft de
-    /// rest van de plugin gewoon werken. De instelling staat standaard UIT.
+    /// rest van de plugin gewoon werken. De instelling staat standaard AAN.
     /// </summary>
     public class WebClientInjector : IServerEntryPoint
     {
@@ -69,7 +70,15 @@ namespace Emby.Plugins.Discover
 
         public void Dispose() { try { Plugin.ConfigurationSaved -= OnConfigurationChanged; } catch { } if (_timer != null) _timer.Dispose(); }
 
+        // Apply kan tegelijk vanuit de configuratie-gebeurtenis en de timer worden aangeroepen; één tegelijk.
+        private readonly object _applyGate = new object();
+
         private void Apply()
+        {
+            lock (_applyGate) { ApplyLocked(); }
+        }
+
+        private void ApplyLocked()
         {
             bool loaderOn = false;
             string configuredPath = "";
