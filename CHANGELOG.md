@@ -1,3 +1,9 @@
+## Version 1.4.2.10
+
+- **Most texts are now translated.** About 240 texts that were English in most languages (admin notices, log messages, row and error texts) now have a translation in cs, da, de, es, fr, it, ja, nb, pl, pt-br, ru, sv, zh-cn and zh-tw. Brand names and a few technical terms stay in English on purpose.
+- **Plugin settings are copied before they are changed.** Background tasks no longer briefly see half-changed settings, and a failed save leaves the settings as they were.
+- **The browser loader gets a new cache stamp when it changes.** The stamp is taken from the loader's contents, so a reinstall of the same version with a changed loader loads the new file in browsers.
+
 ## Version 1.4.2.9
 
 A second review pass on 1.4.2.8. Fixes for races, a few security details and leftovers.
