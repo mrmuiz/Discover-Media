@@ -1741,6 +1741,7 @@ function dcBottomBarOffset(self) {
         }
 
         function goHome() {
+            dcDiagLog("goHome via " + String(new Error().stack).split("\n")[2].trim().slice(0, 80));
             if (trailerOverlay.classList.contains("open")) {
                 closeTrailer()
             }
@@ -2221,6 +2222,7 @@ function dcBottomBarOffset(self) {
         }
 
         function loadHome() {
+            dcDiagLog("loadHome via " + String(new Error().stack).split("\n")[2].trim().slice(0, 80));
             browse = null;
             homeShown = false;
             content.innerHTML = skeletonHtml(3);
