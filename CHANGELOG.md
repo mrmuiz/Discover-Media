@@ -1,3 +1,7 @@
+## Version 1.4.2.27 (beta)
+
+- **TV:** the actor you have focused in the detail window now shows a clear accent ring, so you can see which actor you are about to open.
+
 ## Version 1.4.2.26 (beta)
 
 - **Cast in the detail window:** the tapped actor is marked with an accent border and name until the actor's page opens, so you can see which one was selected.

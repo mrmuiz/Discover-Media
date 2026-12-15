@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="utf-8" /><title>Discover</title></head><body><div data-role="page" class="page type-interior discoverUiPage" data-controller="__plugin/discoveruijs1477"><style>
+<!DOCTYPE html><html><head><meta charset="utf-8" /><title>Discover</title></head><body><div data-role="page" class="page type-interior discoverUiPage" data-controller="__plugin/discoveruijs1478"><style>
  body.dcDiscoverActive .skinHeader .pageTitle,body.dcDiscoverActive .skinHeader .headerButton,body.dcDiscoverActive .skinHeader .headerButton .material-icons,body.dcDiscoverActive .skinHeader .headerButton .md-icon,body.dcDiscoverActive .skinHeader .headerButton i,body.dcDiscoverActive .skinHeader .headerUserButton,body.dcDiscoverActive .skinHeader .headerTabs .emby-tab-button{
     color:#fff !important
 }
@@ -1363,6 +1363,16 @@ html.dcPointer .dcCastWrap:hover .dcCastArr{
 }
 .dcCastP.dcSel .dcCastN{
     color:var(--dc-accent,#ffb400)
+}
+/* TV: de focus op een acteur moet even duidelijk zijn als op een poster. */
+.dcTvPage .dcM .dcCastP:focus .dcCastPh,.dcTvPage .dcM .dcCastP:focus-visible .dcCastPh{
+    border-color:var(--dc-accent,#ffb400);
+    box-shadow:0 0 0 4px var(--dc-accent,#ffb400);
+    transform:scale(1.08)
+}
+.dcTvPage .dcM .dcCastP:focus .dcCastN,.dcTvPage .dcM .dcCastP:focus-visible .dcCastN{
+    color:var(--dc-accent,#ffb400);
+    text-decoration:underline
 }
 .dcCastP:focus{
     outline:0
