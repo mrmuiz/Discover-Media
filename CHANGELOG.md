@@ -1,3 +1,10 @@
+## Version 1.4.2.15 (beta)
+
+Beta: the Android back button closes Discover's windows first.
+
+- **Back button closes the open window.** The detail window, the season picker, the quick view and the trailer close with the back button instead of leaving Discover.
+- **Pages inside Discover are unchanged.** "Show all" and person pages still behave as before in this beta.
+
 ## Version 1.4.2.14
 
 Fix for 1.4.2.13. The Android back button behaves as before again.

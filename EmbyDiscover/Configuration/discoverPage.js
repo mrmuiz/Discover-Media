@@ -2774,12 +2774,17 @@ function dcBottomBarOffset(self) {
             infoEl.innerHTML = rows
         }
 
-        function closeSeasonPicker() {
+        function removeSeasonPicker() {
             var p = document.querySelector(".dcPk");
             if (p && p.parentNode) {
                 p.parentNode.removeChild(p)
             }
             document.removeEventListener("keydown", pickerKey, true)
+        }
+
+        function closeSeasonPicker() {
+            removeSeasonPicker();
+            syncOverlayEntry();
         }
 
         function pickerKey(e) {
@@ -2790,7 +2795,7 @@ function dcBottomBarOffset(self) {
         }
 
         function openSeasonPicker(i, list, reqBtn, is4k) {
-            closeSeasonPicker();
+            removeSeasonPicker();
             var have = libSeasons[i.TmdbId] || {};
             var rows = list.map(function(s) {
                 var ym = String(s.AirDate || "").match(/\d{4}/);
@@ -2801,6 +2806,7 @@ function dcBottomBarOffset(self) {
             root.className = "dcPk";
             root.innerHTML = '<div class="dcPkBack"></div><div class="dcPkPanel" role="dialog"><div class="dcPkHead"><h3>' + esc(t('ui.select_seasons')) + '</h3><button type="button" class="dcPkX">&#10005;</button></div>' + '<div class="dcPkList"><label class="dcPkOpt dcPkAll"><input type="checkbox" class="dcPkAllBox"><span class="dcPkChk"></span><span class="dcPkLbl">' + esc(t('btn.select_all')) + "</span></label>" + rows + "</div>" + '<div class="dcPkFoot"><button type="button" class="dcPkGo" disabled>' + esc(t('ui.continue')) + "</button></div></div>";
             document.body.appendChild(root);
+            syncOverlayEntry();
             var boxes = root.querySelectorAll(".dcPkRow"),
                 allBox = root.querySelector(".dcPkAllBox"),
                 go = root.querySelector(".dcPkGo"),
@@ -3166,6 +3172,7 @@ function dcBottomBarOffset(self) {
             updateButton();
             lastFocus = document.activeElement;
             overlay.classList.add("open");
+            syncOverlayEntry();
             setTimeout(function() {
                 var t = firstModalButton(overlay);
                 if (t && t.focus) {
@@ -3458,9 +3465,53 @@ function dcBottomBarOffset(self) {
             })
         }
 
+        // Terugknop op telefoon/browser: sluit eerst het bovenste venster, niet de hele Discover-pagina.
+        // Zolang er een venster open is, staat er één extra geschiedenisstap; die verdwijnt als alles dicht is.
+        var overlayPushed = false, ignorePop = false;
+
+        function seasonPickerOpen() {
+            return !!document.querySelector(".dcPk");
+        }
+
+        function anyOverlayOpen() {
+            return overlay.classList.contains("open") || trailerOverlay.classList.contains("open") ||
+                quick.classList.contains("open") || seasonPickerOpen();
+        }
+
+        function pushOverlayEntry() {
+            if (overlayPushed) { return; }
+            try { history.pushState({ dcOverlay: true }, "", location.href); overlayPushed = true; } catch (e) {}
+        }
+
+        function dropOverlayEntry() {
+            if (!overlayPushed) { return; }
+            overlayPushed = false;
+            if (history.state && history.state.dcOverlay) {
+                ignorePop = true;
+                setTimeout(function() { ignorePop = false; }, 400);
+                try { history.back(); } catch (e) { ignorePop = false; }
+            }
+        }
+
+        function syncOverlayEntry() {
+            if (anyOverlayOpen()) { pushOverlayEntry(); } else { dropOverlayEntry(); }
+        }
+
+        window.addEventListener("popstate", function() {
+            if (ignorePop) { ignorePop = false; return; }
+            if (!overlayPushed) { return; }
+            overlayPushed = false;
+            if (seasonPickerOpen()) { closeSeasonPicker(); }
+            else if (quick.classList.contains("open")) { closeQuick(); }
+            else if (trailerOverlay.classList.contains("open")) { closeTrailer(); }
+            else if (overlay.classList.contains("open")) { closeModal(); }
+            syncOverlayEntry();
+        });
+
         function closeModal() {
             overlay.classList.remove("open");
             current = null;
+            syncOverlayEntry();
             if (lastFocus && lastFocus.focus) {
                 try {
                     lastFocus.focus()
@@ -3636,7 +3687,8 @@ function dcBottomBarOffset(self) {
         var quickJustOpened = 0;
 
         function closeQuick() {
-            quick.classList.remove("open")
+            quick.classList.remove("open");
+            syncOverlayEntry();
         }
 
         function openQuick(i, x, y) {
@@ -3653,6 +3705,7 @@ function dcBottomBarOffset(self) {
                 openItem(i)
             });
             quick.classList.add("open");
+            syncOverlayEntry();
             var w = quick.offsetWidth || 220,
                 h = quick.offsetHeight || 120;
             quick.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + "px";
@@ -4229,7 +4282,8 @@ function dcBottomBarOffset(self) {
 
         function closeTrailer() {
             trailerOverlay.classList.remove("open");
-            stopTrailerFrame()
+            stopTrailerFrame();
+            syncOverlayEntry()
         }
         if (typeof MutationObserver === "function") {
             new MutationObserver(function() {
@@ -4265,6 +4319,12 @@ function dcBottomBarOffset(self) {
             })
         }
         view.addEventListener("viewhide", function() {
+            // De pagina verlaten: vensters dicht zonder extra geschiedenisstap (de pagina is al weg).
+            overlayPushed = false;
+            if (seasonPickerOpen()) { removeSeasonPicker(); }
+            quick.classList.remove("open");
+            trailerOverlay.classList.remove("open");
+            overlay.classList.remove("open");
             setTimeout(syncModalBody, 0)
         });
         window.addEventListener("hashchange", function() {
@@ -4300,6 +4360,7 @@ function dcBottomBarOffset(self) {
                 trailerLink.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(r.Key);
                 trailerLink.textContent = t('ui.trailer_not_playing_open_on_youtube');
                 trailerOverlay.classList.add("open");
+                syncOverlayEntry();
                 setTimeout(function() {
                     trailerOverlay.querySelector(".dcTrailerClose").focus()
                 }, 60)
