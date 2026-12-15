@@ -1,3 +1,8 @@
+## Version 1.4.2.28 (beta)
+
+- **Updates tab:** the version list now preselects the newest version for your channel, instead of the version that is running. "Deze versie installeren" therefore no longer installs an older version by accident.
+- **Updates tab wording:** "Nu kijken" is now "Nu controleren", and the other update texts use "controleren" too.
+
 ## Version 1.4.2.27 (beta)
 
 - **TV:** the actor you have focused in the detail window now shows a clear accent ring, so you can see which actor you are about to open.

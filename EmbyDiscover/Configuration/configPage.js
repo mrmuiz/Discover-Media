@@ -673,11 +673,11 @@ var FLAGS = {
             var d = v.Date ? ' · ' + String(v.Date).slice(0, 10) : '';
             var extra = (v.IsBeta ? ' (beta)' : '') + (v.Version === u.Current ? t('cfg.installed_2') : '') +
                 (!v.HasUpdater ? t('cfg.no_updater') : '');
-            var pick = u.Available ? v.Tag === u.Tag : v.Version === u.Current;
+            var pick = u.Tag ? v.Tag === u.Tag : (u.Available ? v.Tag === u.Tag : v.Version === u.Current);
             html += '<option value="' + esc(v.Tag) + '"' + (pick ? ' selected' : '') + '>' + esc(v.Version + extra + d) + '</option>';
         });
         sel.innerHTML = html;
-        var want = list.filter(function (v) { return u.Available ? v.Tag === u.Tag : v.Version === u.Current; })[0];
+        var want = list.filter(function (v) { return u.Tag ? v.Tag === u.Tag : (u.Available ? v.Tag === u.Tag : v.Version === u.Current); })[0];
         if (want) { sel.value = want.Tag; }
         syncPick(view, u);
         sel.onchange = function () { syncPick(view, u); };
