@@ -1,3 +1,11 @@
+## Version 1.4.2.13
+
+The Android back button now closes Discover's own windows and pages before it leaves Discover.
+
+- **Back button closes the open window first.** The detail window, the season picker, the quick view and the trailer close with the back button, instead of leaving Discover.
+- **Back button returns from inner pages.** "Show all" pages and person pages go back to the Discover start page. Only the start page leaves Discover.
+- **Strict mode removed from the Discover page.** Version 1.4.2.11 enabled strict mode on the Discover page script, which could break parts of the page. It is off again.
+
 ## Version 1.4.2.12
 
 Fix for 1.4.2.11, where the settings page could not load.
