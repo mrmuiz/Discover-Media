@@ -4164,6 +4164,8 @@ function dcBottomBarOffset(self) {
             if (!b) {
                 return
             }
+            Array.prototype.forEach.call(overlay.querySelectorAll(".dcCastP.dcSel"), function(x) { x.classList.remove("dcSel") });
+            b.classList.add("dcSel");
             var pid = parseInt(b.getAttribute("data-pid"), 10),
                 name = b.getAttribute("data-name");
             if (!embedded) {

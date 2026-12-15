@@ -1,3 +1,7 @@
+## Version 1.4.2.26 (beta)
+
+- **Cast in the detail window:** the tapped actor is marked with an accent border and name until the actor's page opens, so you can see which one was selected.
+
 ## Version 1.4.2.25
 
 - **Trending and the other pages inside Discover open again.** Opening a page no longer makes Emby reload the start page over it.

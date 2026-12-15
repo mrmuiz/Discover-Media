@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="utf-8" /><title>Discover</title></head><body><div data-role="page" class="page type-interior discoverUiPage" data-controller="__plugin/discoveruijs1476"><style>
+<!DOCTYPE html><html><head><meta charset="utf-8" /><title>Discover</title></head><body><div data-role="page" class="page type-interior discoverUiPage" data-controller="__plugin/discoveruijs1477"><style>
  body.dcDiscoverActive .skinHeader .pageTitle,body.dcDiscoverActive .skinHeader .headerButton,body.dcDiscoverActive .skinHeader .headerButton .material-icons,body.dcDiscoverActive .skinHeader .headerButton .md-icon,body.dcDiscoverActive .skinHeader .headerButton i,body.dcDiscoverActive .skinHeader .headerUserButton,body.dcDiscoverActive .skinHeader .headerTabs .emby-tab-button{
     color:#fff !important
 }
@@ -1355,8 +1355,14 @@ html.dcPointer .dcCastWrap:hover .dcCastArr{
     font-weight:600;
     opacity:.95
 }
-.dcCastP:hover .dcCastPh,.dcCastP:focus .dcCastPh{
+.dcCastP:hover .dcCastPh,.dcCastP:focus .dcCastPh,.dcCastP:active .dcCastPh,.dcCastP.dcSel .dcCastPh{
     border-color:var(--dc-accent,#ffb400)
+}
+.dcCastP.dcSel .dcCastPh{
+    box-shadow:0 0 0 3px rgba(255,180,0,.35)
+}
+.dcCastP.dcSel .dcCastN{
+    color:var(--dc-accent,#ffb400)
 }
 .dcCastP:focus{
     outline:0
