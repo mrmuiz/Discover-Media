@@ -1,3 +1,10 @@
+## Version 1.4.2.25
+
+- **Trending and the other pages inside Discover open again.** Opening a page no longer makes Emby reload the start page over it.
+- **Detail window, season picker, quick view and trailer** open without the start page drawn over them.
+- **Android back button:** closes an open window first; on a page inside Discover it returns to the start page; on the start page it leaves Discover as normal.
+- The temporary diagnostic box has been removed.
+
 ## Version 1.4.2.24 (beta)
 
 Beta: the detail window, season picker, quick view and trailer open again without the start page being drawn over them. The plugin no longer adds history steps, because Emby reloaded the start page each time it did. The Android back button is now handled through the app's back command: it closes an open window first, and on pages inside Discover it returns to the start page. Still to be verified on a device. The diagnostic box is still there for now.

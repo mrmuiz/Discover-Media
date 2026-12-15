@@ -1,37 +1,4 @@
 define([], function() {
-// Diagnose (tijdelijk): laat op het scherm zien wat er gebeurt bij de terugknop.
-var dcDiagLines = [];
-function dcDiagLog(msg) {
-    try {
-        var box = document.getElementById("dcDiagBox");
-        if (!box) {
-            box = document.createElement("div");
-            box.id = "dcDiagBox";
-            box.style.cssText = "position:fixed;left:4px;bottom:4px;max-width:92vw;z-index:99999;background:rgba(0,0,0,.85);color:#ffd666;font:11px/1.35 monospace;padding:4px 6px;border-radius:4px;pointer-events:none;white-space:pre-wrap;";
-            document.body.appendChild(box);
-        }
-        var t = new Date();
-        dcDiagLines.push(t.getHours() + ":" + ("0" + t.getMinutes()).slice(-2) + ":" + ("0" + t.getSeconds()).slice(-2) + " " + msg);
-        dcDiagLines = dcDiagLines.slice(-8);
-        box.textContent = dcDiagLines.join("\n");
-    } catch (e) {}
-}
-try {
-    window.addEventListener("popstate", function(e) {
-        dcDiagLog("popstate state=" + JSON.stringify(e.state) + " hash=" + String(location.hash).slice(0, 60));
-    }, true);
-    document.addEventListener("command", function(e) {
-        dcDiagLog("command " + JSON.stringify(e.detail && e.detail.command));
-    }, true);
-    window.addEventListener("backbutton", function() { dcDiagLog("backbutton event"); }, true);
-    window.addEventListener("error", function(e) { dcDiagLog("JSERR " + String(e.message).slice(0, 120) + " @" + e.lineno); });
-    window.addEventListener("unhandledrejection", function(e) { dcDiagLog("PROMISE " + String(e.reason && (e.reason.message || e.reason)).slice(0, 120)); });
-    var origPush = history.pushState;
-    history.pushState = function(st) {
-        dcDiagLog("pushState " + JSON.stringify(st));
-        return origPush.apply(this, arguments);
-    };
-} catch (e) {}
 function dcBottomBarOffset(self) {
     // Height of a fixed bar at the bottom of the screen (Emby app tab bar: Start, Search, Downloads, Live TV),
     // so a toast can sit above it instead of behind it. 0 when there is none.
@@ -1741,7 +1708,6 @@ function dcBottomBarOffset(self) {
         }
 
         function goHome() {
-            dcDiagLog("goHome via " + String(new Error().stack).split("\n")[2].trim().slice(0, 80));
             if (trailerOverlay.classList.contains("open")) {
                 closeTrailer()
             }
@@ -1961,10 +1927,7 @@ function dcBottomBarOffset(self) {
         var STREAMING_NETWORKS = [213, 2739, 1024, 2552, 453, 49, 4353];
 
         function openBrowse(kind, id, name, rowKey) {
-            dcDiagLog("openBrowse " + kind + " " + (rowKey || "-"));
-            try { dcDiagLog("content in pagina=" + (document.body.contains(content) ? "ja" : "NEE") + " zelfde=" + (view.querySelector(".dcContent") === content ? "ja" : "NEE")); } catch (e) {}
             enterInnerPage();
-            try { dcDiagLog("na pushState: content in pagina=" + (document.body.contains(content) ? "ja" : "NEE") + " zelfde=" + (view.querySelector(".dcContent") === content ? "ja" : "NEE")); } catch (e) {}
             homeShown = false;
             browse = {
                 kind: kind,
@@ -2074,15 +2037,11 @@ function dcBottomBarOffset(self) {
                 GenreTv: b.genreTv || 0
             });
             var reqNo = b.req || 0;
-            dcDiagLog("browse call " + (b.row ? "List " + b.row : "Browse " + b.kind + " " + b.id));
-            call.then(null, function(e) { dcDiagLog("browse ERR " + String(e && (e.message || e)).slice(0, 100)); });
             call.then(function(r) {
                 if (browse !== b || (b.req || 0) !== reqNo) {
-                    dcDiagLog("browse result skipped (stale)");
                     return
                 }
                 var list = r && r.Items || [];
-                dcDiagLog("browse ok n=" + list.length);
                 var fresh = list.filter(function(i) {
                     if (b.seen[key(i)]) {
                         return false
@@ -2222,7 +2181,6 @@ function dcBottomBarOffset(self) {
         }
 
         function loadHome() {
-            dcDiagLog("loadHome via " + String(new Error().stack).split("\n")[2].trim().slice(0, 80));
             browse = null;
             homeShown = false;
             content.innerHTML = skeletonHtml(3);
