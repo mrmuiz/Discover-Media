@@ -24,6 +24,8 @@ try {
         dcDiagLog("command " + JSON.stringify(e.detail && e.detail.command));
     }, true);
     window.addEventListener("backbutton", function() { dcDiagLog("backbutton event"); }, true);
+    window.addEventListener("error", function(e) { dcDiagLog("JSERR " + String(e.message).slice(0, 120) + " @" + e.lineno); });
+    window.addEventListener("unhandledrejection", function(e) { dcDiagLog("PROMISE " + String(e.reason && (e.reason.message || e.reason)).slice(0, 120)); });
     var origPush = history.pushState;
     history.pushState = function(st) {
         dcDiagLog("pushState " + JSON.stringify(st));
@@ -3511,8 +3513,9 @@ function dcBottomBarOffset(self) {
                 quick.classList.contains("open") || seasonPickerOpen();
         }
 
+        var popping = false;
         function pushOverlayEntry() {
-            if (overlayPushed) { return; }
+            if (overlayPushed || popping) { return; }
             try { history.pushState({ dcOverlay: true }, "", location.href); overlayPushed = true; } catch (e) {}
         }
 
@@ -3542,17 +3545,27 @@ function dcBottomBarOffset(self) {
 
         window.addEventListener("popstate", function() {
             if (ignorePop) { ignorePop = false; return; }
+            if (overlayPushed && !anyOverlayOpen()) {
+                // Losse overlay-stap zonder zichtbare overlay: niet de terugknop opslokken.
+                overlayPushed = false;
+            }
             if (!overlayPushed) {
                 // Terug op een gewone pagina binnen Discover: naar de startpagina (niet de hele Discover verlaten).
                 if (onDiscoverRoute() && inPageView()) { goBack(true); }
                 return;
             }
             overlayPushed = false;
-            if (seasonPickerOpen()) { closeSeasonPicker(); }
-            else if (quick.classList.contains("open")) { closeQuick(); }
-            else if (trailerOverlay.classList.contains("open")) { closeTrailer(); }
-            else if (overlay.classList.contains("open")) { closeModal(); }
-            syncOverlayEntry();
+            // Tijdens een terugtik geen nieuwe stap toevoegen; de volgende terugtik sluit de rest via goBack.
+            popping = true;
+            try {
+                if (seasonPickerOpen()) { closeSeasonPicker(); }
+                else if (quick.classList.contains("open")) { closeQuick(); }
+                else if (trailerOverlay.classList.contains("open")) { closeTrailer(); }
+                else if (overlay.classList.contains("open")) { closeModal(); }
+                syncOverlayEntry();
+            } finally {
+                popping = false;
+            }
         });
 
         function closeModal() {

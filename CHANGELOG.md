@@ -1,3 +1,10 @@
+## Version 1.4.2.18 (beta)
+
+Diagnostic beta for the back button. The box at the bottom of the screen now also shows JavaScript errors and failed promises. This box is temporary.
+
+- Back button: no extra history step is added while the back button is being handled.
+- Back button: a stray overlay step without a visible overlay no longer blocks the back button.
+
 ## Version 1.4.2.17 (beta)
 
 Diagnostic beta for the back button. A small box at the bottom of the screen shows what happens when you press back. This box is temporary.
