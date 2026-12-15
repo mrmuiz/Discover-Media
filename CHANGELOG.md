@@ -1,3 +1,7 @@
+## Version 1.4.2.20 (beta)
+
+Diagnostic beta. The box at the bottom of the screen now also logs whether the page content element is still the visible one when a browse page opens. This box is temporary.
+
 ## Version 1.4.2.19 (beta)
 
 Diagnostic beta. The box at the bottom of the screen now also logs when a browse page is opened, when its data is requested, and whether it arrived or failed. This box is temporary.
