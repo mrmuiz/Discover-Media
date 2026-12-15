@@ -1,3 +1,10 @@
+## Version 1.4.2.16 (beta)
+
+Beta: the Android back button goes back one page inside Discover, and leaves Discover only from the start page.
+
+- **Back button closes the open window first.** The detail window, the season picker, the quick view and the trailer close with the back button.
+- **Back button returns to the start page.** "Show all" pages and person pages go back to the Discover start page.
+
 ## Version 1.4.2.15 (beta)
 
 Beta: the Android back button closes Discover's windows first.

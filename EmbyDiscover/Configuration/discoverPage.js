@@ -1727,6 +1727,7 @@ function dcBottomBarOffset(self) {
         }
 
         function openPerson(pid, name, fromLink) {
+            if (!fromLink) { enterInnerPage(); }
             personFromLink = !!fromLink;
             personPrev = null;
             if (!fromLink && content.firstChild) {
@@ -1926,6 +1927,7 @@ function dcBottomBarOffset(self) {
         var STREAMING_NETWORKS = [213, 2739, 1024, 2552, 453, 49, 4353];
 
         function openBrowse(kind, id, name, rowKey) {
+            enterInnerPage();
             homeShown = false;
             browse = {
                 kind: kind,
@@ -3493,13 +3495,27 @@ function dcBottomBarOffset(self) {
             }
         }
 
+        // Een pagina binnen Discover (bladeren, persoon) is open, niet de startpagina.
+        function inPageView() {
+            return !(homeShown && !browse && !content.querySelector(".dcPersonHead"));
+        }
+
+        // Eén geschiedenisstap per geopende pagina binnen Discover, zodat de terugknop precies één pagina terug gaat.
+        function enterInnerPage() {
+            try { history.pushState({ dcInner: true }, "", location.href); } catch (e) {}
+        }
+
         function syncOverlayEntry() {
             if (anyOverlayOpen()) { pushOverlayEntry(); } else { dropOverlayEntry(); }
         }
 
         window.addEventListener("popstate", function() {
             if (ignorePop) { ignorePop = false; return; }
-            if (!overlayPushed) { return; }
+            if (!overlayPushed) {
+                // Terug op een gewone pagina binnen Discover: naar de startpagina (niet de hele Discover verlaten).
+                if (onDiscoverRoute() && inPageView()) { goBack(true); }
+                return;
+            }
             overlayPushed = false;
             if (seasonPickerOpen()) { closeSeasonPicker(); }
             else if (quick.classList.contains("open")) { closeQuick(); }
