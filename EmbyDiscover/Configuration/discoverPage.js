@@ -3524,8 +3524,7 @@ function dcBottomBarOffset(self) {
 
         var popping = false;
         function pushOverlayEntry() {
-            if (overlayPushed || popping) { return; }
-            try { history.pushState({ dcOverlay: true }, "", location.href); overlayPushed = true; } catch (e) {}
+            // Geen pushState: Emby bouwt de pagina dan opnieuw op. De terugknop gaat via het command-event.
         }
 
         function dropOverlayEntry() {
@@ -3551,6 +3550,27 @@ function dcBottomBarOffset(self) {
         function syncOverlayEntry() {
             if (anyOverlayOpen()) { pushOverlayEntry(); } else { dropOverlayEntry(); }
         }
+
+        // Android-terugknop: sluit eerst een open venster, daarna een pagina binnen Discover.
+        window.addEventListener("command", function(e) {
+            var cmd = e.detail && e.detail.command;
+            if (cmd !== "back" || !onDiscoverRoute() || !document.body.contains(view) || !isShown(view.querySelector(".dcRoot"))) {
+                return;
+            }
+            if (anyOverlayOpen()) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (seasonPickerOpen()) { closeSeasonPicker(); }
+                else if (quick.classList.contains("open")) { closeQuick(); }
+                else if (trailerOverlay.classList.contains("open")) { closeTrailer(); }
+                else if (overlay.classList.contains("open")) { closeModal(); }
+                return;
+            }
+            if (inPageView() && goBack(true)) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, true);
 
         window.addEventListener("popstate", function() {
             if (ignorePop) { ignorePop = false; return; }
