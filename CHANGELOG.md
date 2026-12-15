@@ -1,3 +1,10 @@
+## Version 1.4.2.14
+
+Fix for 1.4.2.13. The Android back button behaves as before again.
+
+- **Back button restored.** The change in 1.4.2.13 that caught the back button in Discover's windows and pages is removed, because it could leave you stuck. The back button works as it did in 1.4.2.12.
+- **Strict mode stays off** on the Discover page script.
+
 ## Version 1.4.2.13
 
 The Android back button now closes Discover's own windows and pages before it leaves Discover.

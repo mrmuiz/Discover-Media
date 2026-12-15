@@ -1338,7 +1338,6 @@ function dcBottomBarOffset(self) {
             return '<div class="dcRowTitle dcRowLink focusable" tabindex="0" role="button" data-rowkey="' + esc(rowKey) + '" data-title="' + esc(title) + '">' + "<span>" + esc(title) + "</span>" + CIRCLE_ARROW + "</div>"
         }
         var browse = null;
-        var homeShown = false;
 
         function langName(code) {
             try {
@@ -1667,12 +1666,6 @@ function dcBottomBarOffset(self) {
         }
 
         function goBack(fromHeader) {
-            var handled = goBackInner(fromHeader);
-            if (handled) { exitPageViewIfHome(); }
-            return handled;
-        }
-
-        function goBackInner(fromHeader) {
             if (trailerOverlay.classList.contains("open")) {
                 closeTrailer();
                 return true
@@ -1734,7 +1727,6 @@ function dcBottomBarOffset(self) {
         }
 
         function openPerson(pid, name, fromLink) {
-            if (!fromLink) { enterPageView(); }
             personFromLink = !!fromLink;
             personPrev = null;
             if (!fromLink && content.firstChild) {
@@ -1934,7 +1926,6 @@ function dcBottomBarOffset(self) {
         var STREAMING_NETWORKS = [213, 2739, 1024, 2552, 453, 49, 4353];
 
         function openBrowse(kind, id, name, rowKey) {
-            enterPageView();
             homeShown = false;
             browse = {
                 kind: kind,
@@ -2783,17 +2774,12 @@ function dcBottomBarOffset(self) {
             infoEl.innerHTML = rows
         }
 
-        function removeSeasonPicker() {
+        function closeSeasonPicker() {
             var p = document.querySelector(".dcPk");
             if (p && p.parentNode) {
                 p.parentNode.removeChild(p)
             }
             document.removeEventListener("keydown", pickerKey, true)
-        }
-
-        function closeSeasonPicker() {
-            removeSeasonPicker();
-            syncOverlayEntry();
         }
 
         function pickerKey(e) {
@@ -2804,7 +2790,7 @@ function dcBottomBarOffset(self) {
         }
 
         function openSeasonPicker(i, list, reqBtn, is4k) {
-            removeSeasonPicker();
+            closeSeasonPicker();
             var have = libSeasons[i.TmdbId] || {};
             var rows = list.map(function(s) {
                 var ym = String(s.AirDate || "").match(/\d{4}/);
@@ -2815,7 +2801,6 @@ function dcBottomBarOffset(self) {
             root.className = "dcPk";
             root.innerHTML = '<div class="dcPkBack"></div><div class="dcPkPanel" role="dialog"><div class="dcPkHead"><h3>' + esc(t('ui.select_seasons')) + '</h3><button type="button" class="dcPkX">&#10005;</button></div>' + '<div class="dcPkList"><label class="dcPkOpt dcPkAll"><input type="checkbox" class="dcPkAllBox"><span class="dcPkChk"></span><span class="dcPkLbl">' + esc(t('btn.select_all')) + "</span></label>" + rows + "</div>" + '<div class="dcPkFoot"><button type="button" class="dcPkGo" disabled>' + esc(t('ui.continue')) + "</button></div></div>";
             document.body.appendChild(root);
-            syncOverlayEntry();
             var boxes = root.querySelectorAll(".dcPkRow"),
                 allBox = root.querySelector(".dcPkAllBox"),
                 go = root.querySelector(".dcPkGo"),
@@ -3181,7 +3166,6 @@ function dcBottomBarOffset(self) {
             updateButton();
             lastFocus = document.activeElement;
             overlay.classList.add("open");
-            syncOverlayEntry();
             setTimeout(function() {
                 var t = firstModalButton(overlay);
                 if (t && t.focus) {
@@ -3474,81 +3458,9 @@ function dcBottomBarOffset(self) {
             })
         }
 
-        // Terugknop op telefoon/browser: sluit eerst het venster, in plaats van de hele Discover-pagina te verlaten.
-        // Bij openen komt er één stap in de geschiedenis bij (zelfde adres), die bij sluiten weer wordt weggehaald.
-        var overlayPushed = false, ignorePop = false;
-
-        function seasonPickerOpen() {
-            return !!document.querySelector(".dcPk");
-        }
-
-        function anyOverlayOpen() {
-            return overlay.classList.contains("open") || trailerOverlay.classList.contains("open") ||
-                quick.classList.contains("open") || seasonPickerOpen();
-        }
-
-        function pushOverlayEntry() {
-            if (overlayPushed) { return; }
-            try { history.pushState({ dcOverlay: true }, "", location.href); overlayPushed = true; } catch (e) {}
-        }
-
-        function dropOverlayEntry() {
-            if (!overlayPushed) { return; }
-            overlayPushed = false;
-            if (history.state && history.state.dcOverlay) {
-                ignorePop = true;
-                setTimeout(function() { ignorePop = false; }, 400);
-                try { history.back(); } catch (e) { ignorePop = false; }
-            }
-        }
-
-        // Eén geschiedenisstap zolang er ergens een venster open is; die stap verdwijnt zodra alles dicht is.
-        function syncOverlayEntry() {
-            if (anyOverlayOpen()) { pushOverlayEntry(); } else { dropOverlayEntry(); }
-        }
-
-        // Terugknop op telefoon/browser: sluit het bovenste venster, niet de hele Discover-pagina.
-        // Eén geschiedenisstap zolang je in een pagina binnen Discover zit (bladeren, persoon), niet op de startpagina.
-        var pageSentinel = false;
-
-        function inPageView() {
-            return !(homeShown && !browse && !content.querySelector(".dcPersonHead"));
-        }
-
-        function enterPageView() {
-            if (pageSentinel) { return; }
-            try { history.pushState({ dcPage: true }, "", location.href); pageSentinel = true; } catch (e) {}
-        }
-
-        // Ben je weer op de startpagina, dan die stap weghalen, zodat de terugknop daarna Discover verlaat.
-        function exitPageViewIfHome() {
-            if (!pageSentinel || inPageView()) { return; }
-            pageSentinel = false;
-            if (history.state && history.state.dcPage) {
-                ignorePop = true;
-                setTimeout(function() { ignorePop = false; }, 400);
-                try { history.back(); } catch (e) { ignorePop = false; }
-            }
-        }
-
-        window.addEventListener("popstate", function() {
-            if (ignorePop) { ignorePop = false; return; }
-            if (overlayPushed) {
-                overlayPushed = false;
-                if (seasonPickerOpen()) { closeSeasonPicker(); }
-                else if (quick.classList.contains("open")) { closeQuick(); }
-                else if (trailerOverlay.classList.contains("open")) { closeTrailer(); }
-                else if (overlay.classList.contains("open")) { closeModal(); }
-                syncOverlayEntry();
-                return;
-            }
-            if (pageSentinel) { pageSentinel = false; goBack(true); }
-        });
-
         function closeModal() {
             overlay.classList.remove("open");
             current = null;
-            syncOverlayEntry();
             if (lastFocus && lastFocus.focus) {
                 try {
                     lastFocus.focus()
@@ -3724,8 +3636,7 @@ function dcBottomBarOffset(self) {
         var quickJustOpened = 0;
 
         function closeQuick() {
-            quick.classList.remove("open");
-            syncOverlayEntry();
+            quick.classList.remove("open")
         }
 
         function openQuick(i, x, y) {
@@ -3742,7 +3653,6 @@ function dcBottomBarOffset(self) {
                 openItem(i)
             });
             quick.classList.add("open");
-            syncOverlayEntry();
             var w = quick.offsetWidth || 220,
                 h = quick.offsetHeight || 120;
             quick.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + "px";
@@ -4319,8 +4229,7 @@ function dcBottomBarOffset(self) {
 
         function closeTrailer() {
             trailerOverlay.classList.remove("open");
-            stopTrailerFrame();
-            syncOverlayEntry()
+            stopTrailerFrame()
         }
         if (typeof MutationObserver === "function") {
             new MutationObserver(function() {
@@ -4332,6 +4241,11 @@ function dcBottomBarOffset(self) {
                 attributeFilter: ["class"]
             })
         }
+        view.addEventListener("viewhide", function() {
+            if (trailerOverlay.classList.contains("open")) {
+                closeTrailer()
+            }
+        });
 
         function syncModalBody() {
             var open = Array.prototype.some.call(document.querySelectorAll(".dcOverlay.open, .dcTrailerOverlay.open"), function(o) {
@@ -4351,11 +4265,6 @@ function dcBottomBarOffset(self) {
             })
         }
         view.addEventListener("viewhide", function() {
-            if (!onDiscoverRoute()) { overlayPushed = false; pageSentinel = false; }
-            if (seasonPickerOpen()) { closeSeasonPicker(); }
-            if (quick.classList.contains("open")) { closeQuick(); }
-            if (trailerOverlay.classList.contains("open")) { closeTrailer(); }
-            if (overlay.classList.contains("open")) { closeModal(); }
             setTimeout(syncModalBody, 0)
         });
         window.addEventListener("hashchange", function() {
@@ -4391,7 +4300,6 @@ function dcBottomBarOffset(self) {
                 trailerLink.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(r.Key);
                 trailerLink.textContent = t('ui.trailer_not_playing_open_on_youtube');
                 trailerOverlay.classList.add("open");
-                syncOverlayEntry();
                 setTimeout(function() {
                     trailerOverlay.querySelector(".dcTrailerClose").focus()
                 }, 60)
