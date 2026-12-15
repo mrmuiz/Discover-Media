@@ -1960,6 +1960,7 @@ function dcBottomBarOffset(self) {
         var STREAMING_NETWORKS = [213, 2739, 1024, 2552, 453, 49, 4353];
 
         function openBrowse(kind, id, name, rowKey) {
+            dcDiagLog("openBrowse " + kind + " " + (rowKey || "-"));
             enterInnerPage();
             homeShown = false;
             browse = {
@@ -2070,11 +2071,15 @@ function dcBottomBarOffset(self) {
                 GenreTv: b.genreTv || 0
             });
             var reqNo = b.req || 0;
+            dcDiagLog("browse call " + (b.row ? "List " + b.row : "Browse " + b.kind + " " + b.id));
+            call.then(null, function(e) { dcDiagLog("browse ERR " + String(e && (e.message || e)).slice(0, 100)); });
             call.then(function(r) {
                 if (browse !== b || (b.req || 0) !== reqNo) {
+                    dcDiagLog("browse result skipped (stale)");
                     return
                 }
                 var list = r && r.Items || [];
+                dcDiagLog("browse ok n=" + list.length);
                 var fresh = list.filter(function(i) {
                     if (b.seen[key(i)]) {
                         return false
