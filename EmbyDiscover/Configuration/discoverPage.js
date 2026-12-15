@@ -1,4 +1,35 @@
 define([], function() {
+// Diagnose (tijdelijk): laat op het scherm zien wat er gebeurt bij de terugknop.
+var dcDiagLines = [];
+function dcDiagLog(msg) {
+    try {
+        var box = document.getElementById("dcDiagBox");
+        if (!box) {
+            box = document.createElement("div");
+            box.id = "dcDiagBox";
+            box.style.cssText = "position:fixed;left:4px;bottom:4px;max-width:92vw;z-index:99999;background:rgba(0,0,0,.85);color:#ffd666;font:11px/1.35 monospace;padding:4px 6px;border-radius:4px;pointer-events:none;white-space:pre-wrap;";
+            document.body.appendChild(box);
+        }
+        var t = new Date();
+        dcDiagLines.push(t.getHours() + ":" + ("0" + t.getMinutes()).slice(-2) + ":" + ("0" + t.getSeconds()).slice(-2) + " " + msg);
+        dcDiagLines = dcDiagLines.slice(-8);
+        box.textContent = dcDiagLines.join("\n");
+    } catch (e) {}
+}
+try {
+    window.addEventListener("popstate", function(e) {
+        dcDiagLog("popstate state=" + JSON.stringify(e.state) + " hash=" + String(location.hash).slice(0, 60));
+    }, true);
+    document.addEventListener("command", function(e) {
+        dcDiagLog("command " + JSON.stringify(e.detail && e.detail.command));
+    }, true);
+    window.addEventListener("backbutton", function() { dcDiagLog("backbutton event"); }, true);
+    var origPush = history.pushState;
+    history.pushState = function(st) {
+        dcDiagLog("pushState " + JSON.stringify(st));
+        return origPush.apply(this, arguments);
+    };
+} catch (e) {}
 function dcBottomBarOffset(self) {
     // Height of a fixed bar at the bottom of the screen (Emby app tab bar: Start, Search, Downloads, Live TV),
     // so a toast can sit above it instead of behind it. 0 when there is none.

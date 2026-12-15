@@ -1,3 +1,7 @@
+## Version 1.4.2.17 (beta)
+
+Diagnostic beta for the back button. A small box at the bottom of the screen shows what happens when you press back. This box is temporary.
+
 ## Version 1.4.2.16 (beta)
 
 Beta: the Android back button goes back one page inside Discover, and leaves Discover only from the start page.
