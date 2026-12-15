@@ -1,3 +1,7 @@
+## Version 1.4.2.23 (beta)
+
+Beta: Trending and the other pages inside Discover open again. Opening a page no longer adds a history step, because that made Emby rebuild the start page on top of it. Side effect: the back button on those pages goes back as it did before, so it may leave Discover from a page instead of returning to the start page. This will be fixed in a later beta. The diagnostic box is still there for now.
+
 ## Version 1.4.2.22 (beta)
 
 Diagnostic beta. The box at the bottom of the screen now also logs which code redraws the start page. This box is temporary.

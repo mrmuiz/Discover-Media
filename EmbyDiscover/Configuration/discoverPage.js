@@ -3545,7 +3545,7 @@ function dcBottomBarOffset(self) {
 
         // Eén geschiedenisstap per geopende pagina binnen Discover, zodat de terugknop precies één pagina terug gaat.
         function enterInnerPage() {
-            try { history.pushState({ dcInner: true }, "", location.href); } catch (e) {}
+            // Geen pushState: Emby reageert daarop met een nieuwe viewshow en bouwt de startpagina opnieuw op.
         }
 
         function syncOverlayEntry() {
