@@ -1963,6 +1963,7 @@ function dcBottomBarOffset(self) {
             dcDiagLog("openBrowse " + kind + " " + (rowKey || "-"));
             try { dcDiagLog("content in pagina=" + (document.body.contains(content) ? "ja" : "NEE") + " zelfde=" + (view.querySelector(".dcContent") === content ? "ja" : "NEE")); } catch (e) {}
             enterInnerPage();
+            try { dcDiagLog("na pushState: content in pagina=" + (document.body.contains(content) ? "ja" : "NEE") + " zelfde=" + (view.querySelector(".dcContent") === content ? "ja" : "NEE")); } catch (e) {}
             homeShown = false;
             browse = {
                 kind: kind,

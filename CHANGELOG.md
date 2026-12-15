@@ -1,3 +1,7 @@
+## Version 1.4.2.21 (beta)
+
+Diagnostic beta. The box at the bottom of the screen now also logs whether the page content element is still the visible one after the history step when a browse page opens. This box is temporary.
+
 ## Version 1.4.2.20 (beta)
 
 Diagnostic beta. The box at the bottom of the screen now also logs whether the page content element is still the visible one when a browse page opens. This box is temporary.
