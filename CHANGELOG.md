@@ -1,3 +1,20 @@
+## Version 1.4.2.31
+
+Stable release. Collects everything from the 1.4.2.26 to 1.4.2.30 betas, plus the last review fixes.
+
+- **Navigation:** the Android back button closes popups and inner pages (no more start page drawn over Trending or a series popup); selected cast members are visible on phone and TV.
+- **Updates tab:** shows the installed version correctly, preselects the newest version for your channel, and asks before installing an older version.
+- **Protocol per service:** each service has an http:// / https:// choice (default http) and a warning when a secret is sent over http.
+- **Fixes:** popup crash on partly downloaded items; repeated re-rendering on item pages (TV lag); wrong item when a series lookup fails; "My requests" during a Radarr/Sonarr outage; Enter in confirmation dialogs; missing saved profiles shown instead of silently replaced; SABnzbd/NZBGet timeouts; partial Seerr user cache; stale person and search responses; search errors shown.
+- **Trending:** the mixed row no longer comes back empty when only a year or sort is set.
+- **Paging:** a temporary TMDB error no longer ends a row; the same page is retried.
+- **Access:** item lookups by id only return items the user is allowed to see.
+- **Libraries:** no unfiltered search when no regular library is available (Live TV recordings stay out).
+- **Settings:** saving is blocked after a failed load, so blank values cannot overwrite stored keys and passwords.
+- **Privacy:** server paths are removed from download and Arr messages; API error details stay in the log.
+- **Downloads:** safer matching of releases to requests; invalid addresses give a readable message; the request history is saved more safely.
+- **Caches and retries:** temporary errors are retried; update checks are remembered for 10 minutes after a failure; TMDB rate limits honour Retry-After.
+
 ## Version 1.4.2.30 (beta)
 
 - **Trending row:** with only a year or sort selected, the mixed Trending row no longer comes back empty.

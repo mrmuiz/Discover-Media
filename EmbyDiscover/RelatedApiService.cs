@@ -190,7 +190,7 @@ namespace Emby.Plugins.Discover
         public List<DiscoverSeasonInfo> Seasons { get; set; } = new List<DiscoverSeasonInfo>();
     }
 
-    public class RelatedApiService : IService
+    public class RelatedApiService : IService, IRequiresRequest
     {
         private const int MaxPersonItems = 150;
         private const int MaxRecommendations = 20;
@@ -201,9 +201,27 @@ namespace Emby.Plugins.Discover
 
         private readonly MediaBrowser.Controller.Library.ILibraryManager _library;
 
-        public RelatedApiService(ILogManager logManager, IJsonSerializer json, MediaBrowser.Controller.Library.ILibraryManager library)
+        private readonly IAuthorizationContext _auth;
+
+        /// <summary>Wordt door Emby ingevuld (IRequiresRequest); nodig om te weten wie de aanvraag doet.</summary>
+        public IRequest Request { get; set; }
+
+        // Een item-id opzoeken mag niet verder reiken dan wat deze gebruiker in Emby mag zien.
+        private bool CanSee(MediaBrowser.Controller.Entities.BaseItem it)
+        {
+            try
+            {
+                var ai = _auth == null ? null : _auth.GetAuthorizationInfo(Request);
+                var u = ai == null ? null : ai.User;
+                return u != null && it.IsVisible(u);
+            }
+            catch { return false; }
+        }
+
+        public RelatedApiService(ILogManager logManager, IJsonSerializer json, MediaBrowser.Controller.Library.ILibraryManager library, IAuthorizationContext auth)
         {
             _library = library;
+            _auth = auth;
             _logger = logManager.GetLogger("Discover");
             _tmdb = new TmdbClient(json);
             _arr = new ArrClient(json);
@@ -322,6 +340,7 @@ namespace Emby.Plugins.Discover
                         long iid; Guid g;
                         if (long.TryParse(one, out iid)) it = _library.GetItemById(iid);
                         else if (Guid.TryParse(one, out g)) it = _library.GetItemById(g);
+                        if (it != null && !CanSee(it)) it = null;
                         if (it == null) continue;
                         if (OurExternalId(it.ExternalId) || (chInfo != null && chInfo.Id == it.InternalId.ToString(System.Globalization.CultureInfo.InvariantCulture)))
                         {
@@ -340,6 +359,7 @@ namespace Emby.Plugins.Discover
                 long internalId; Guid guid;
                 if (long.TryParse(raw, out internalId)) item = _library.GetItemById(internalId);
                 else if (Guid.TryParse(raw, out guid)) item = _library.GetItemById(guid);
+                if (item != null && !CanSee(item)) item = null;
                 if (item == null) return res;
                 res.Folder = item.IsDisplayedAsFolder;
                 res.Ours = OurExternalId(item.ExternalId);
@@ -368,6 +388,7 @@ namespace Emby.Plugins.Discover
                 Guid guid;
                 if (long.TryParse(raw, out internalId)) item = _library.GetItemById(internalId);
                 else if (Guid.TryParse(raw, out guid)) item = _library.GetItemById(guid);
+                if (item != null && !CanSee(item)) item = null;
                 var ext = item == null ? null : item.ExternalId;
                 if (string.IsNullOrEmpty(ext) || !(ext.StartsWith("ask", StringComparison.Ordinal) || ext.StartsWith("tr", StringComparison.Ordinal)))
                     return res;
@@ -419,6 +440,7 @@ namespace Emby.Plugins.Discover
                 Guid guid;
                 if (long.TryParse(raw, out internalId)) item = _library.GetItemById(internalId);
                 else if (Guid.TryParse(raw, out guid)) item = _library.GetItemById(guid);
+                if (item != null && !CanSee(item)) item = null;
                 var ext = item == null ? null : item.ExternalId;
                 if (string.IsNullOrEmpty(ext) || !(ext.StartsWith("ask", StringComparison.Ordinal) || ext.StartsWith("tr", StringComparison.Ordinal)))
                     return res;

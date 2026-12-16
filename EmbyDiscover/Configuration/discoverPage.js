@@ -2077,7 +2077,7 @@ function dcBottomBarOffset(self) {
                 }
                 b.next = r && r.NextPage || b.next + (b.row ? 1 : 2);
                 b.loading = false;
-                if (!list.length) {
+                if (!list.length && !(r && r.Error)) {
                     b.done = true
                 }
                 var more = content.querySelector(".dcMore");
@@ -2168,6 +2168,11 @@ function dcBottomBarOffset(self) {
             }).then(function(r) {
                 var list = r && r.Items || [];
                 if (!list.length) {
+                    // Tijdelijke fout: niet als einde van de rij markeren; de volgende scroll probeert dezelfde pagina opnieuw.
+                    if (r && r.Error) {
+                        st.loading = false;
+                        return
+                    }
                     st.done = true;
                     st.loading = false;
                     return

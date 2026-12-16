@@ -304,6 +304,8 @@ namespace Emby.Plugins.Discover
         public List<DiscoverTileDto> Tiles { get; set; } = new List<DiscoverTileDto>();
         /// <summary>Eerstvolgende TMDB-pagina die /Discover/List kan ophalen.</summary>
         public int NextPage { get; set; }
+        /// <summary>True bij een tijdelijke fout (bv. TMDB-limiet): de client probeert dezelfde pagina later opnieuw.</summary>
+        public bool Error { get; set; }
         public List<DiscoverItemDto> Items { get; set; } = new List<DiscoverItemDto>();
         /// <summary>Alleen bij zoeken: acteurs en regisseurs.</summary>
         public List<DiscoverPersonDto> People { get; set; } = new List<DiscoverPersonDto>();
@@ -751,8 +753,9 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                // Voorbij de laatste pagina geeft TMDB een fout: dan is de rij gewoon op.
                 DiscoverDiagnostics.Add("log.api.rij_pagina", request.Key, request.Page, ex.Message);
+                // Tijdelijke fout: dezelfde pagina later opnieuw. Voorbij de laatste pagina geeft TMDB een andere fout: dan is de rij op.
+                if (IsTransientError(ex)) { row.Error = true; row.NextPage = request.Page; }
             }
             return row;
         }
@@ -823,8 +826,22 @@ namespace Emby.Plugins.Discover
             catch (Exception ex)
             {
                 DiscoverDiagnostics.Add("log.api.browse_pagina", request.Kind, request.Id, page, ex.Message);
+                if (IsTransientError(ex)) { row.Error = true; row.NextPage = page; }
             }
             return row;
+        }
+
+        // Tijdelijk = limiet (429), serverfout (5xx), netwerk of time-out. Andere HTTP-fouten (bv. voorbij de laatste pagina) niet.
+        internal static bool IsTransientError(Exception ex)
+        {
+            if (ex is System.Net.Http.HttpRequestException)
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(ex.Message ?? "", @"\b([1-5]\d\d)\b");
+                if (!m.Success) return true;
+                int code = int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+                return code == 429 || code >= 500;
+            }
+            return ex is TaskCanceledException;
         }
 
         // ---------- tegels (genres, studio's, netwerken) ----------
