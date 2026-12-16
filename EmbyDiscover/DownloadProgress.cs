@@ -601,15 +601,10 @@ namespace Emby.Plugins.Discover
                 var tmp = path + ".tmp";
                 File.WriteAllText(tmp, json.SerializeToString(_data));
                 if (!File.Exists(path)) { File.Move(tmp, path); return; }
-                // File.Replace laat het bestand nooit even verdwijnen; lukt dat niet, dan pas de oude weg.
+                // Lukt het vervangen niet, dan blijft het oude bestand ongewijzigd staan. Er wordt niet meer
+                // overschreven met een kopie, want die kan halverwege afbreken en het bestand leegmaken.
                 try { File.Replace(tmp, path, null); }
-                catch
-                {
-                    // Eerst overschrijven en pas dan het tijdelijke bestand weggooien: lukt de kopie niet, dan blijft het oude
-                    // bestand staan in plaats van dat de aanvragengeschiedenis verdwijnt.
-                    File.Copy(tmp, path, true);
-                    try { File.Delete(tmp); } catch { }
-                }
+                catch (Exception ex) { DiscoverDiagnostics.Add("log.queue.aanvragenlijst_opslaan_mislukt", ex.Message); }
             }
             catch (Exception ex) { DiscoverDiagnostics.Add("log.queue.aanvragenlijst_opslaan_mislukt", ex.Message); }
         }

@@ -1,3 +1,10 @@
+## Version 1.4.2.33 (beta)
+
+Beta with two small reliability fixes from the review of 1.4.2.32.
+
+- **Seerr:** when the Seerr user list cannot be fetched, the message now says Seerr is temporarily unreachable instead of "account not linked".
+- **Requests file:** if saving the request history fails, the old file is kept unchanged (it is no longer overwritten with a copy that could be cut off halfway).
+
 ## Version 1.4.2.32
 
 Stable release with fixes from the review of 1.4.2.31.

@@ -5,6 +5,7 @@
   "api.enter_your_tmdb_api_key_in_the_plugin_settings": "Enter your TMDB API key in the plugin settings first (Dashboard > Plugins > Discover).",
   "api.invalid_request": "Invalid request.",
   "api.loading_failed": "Loading failed: ",
+  "seerr.unreachable": "Seerr is temporarily unreachable. Try again shortly.",
   "cfg.load_incomplete": "Not all settings loaded. Reload the page before saving.",
   "dl.invalid_url": "Invalid address: {0}",
   "api.unexpected_error": "Something went wrong. The details are in the log.",

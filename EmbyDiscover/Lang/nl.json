@@ -5,6 +5,7 @@
   "api.enter_your_tmdb_api_key_in_the_plugin_settings": "Vul eerst je TMDB API key in bij de plugininstellingen (Dashboard > Plugins > Discover).",
   "api.invalid_request": "Ongeldige aanvraag.",
   "api.loading_failed": "Laden mislukt: ",
+  "seerr.unreachable": "Seerr is tijdelijk niet bereikbaar. Probeer het zo opnieuw.",
   "cfg.load_incomplete": "Niet alle instellingen zijn geladen. Herlaad de pagina voordat je opslaat.",
   "dl.invalid_url": "Ongeldig adres: {0}",
   "api.unexpected_error": "Er ging iets mis. De details staan in het logboek.",

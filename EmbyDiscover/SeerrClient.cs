@@ -85,6 +85,8 @@ namespace Emby.Plugins.Discover
         private static DateTime _mediaAt;
         private static Dictionary<string, int> _users;
         private static DateTime _usersAt;
+        // Wanneer het laatst het ophalen van de gebruikerslijst mislukte (om een storing te melden, niet 'niet gekoppeld').
+        private static DateTime _usersFailedAt = DateTime.MinValue;
 
         internal static bool Enabled
         {
@@ -323,6 +325,7 @@ namespace Emby.Plugins.Discover
                             // elke aanvraag in die tijd op naam van de API-sleutel binnenkomt, en dus langs de
                             // limieten en de goedkeuring van Seerr heen. Liever de volgende keer opnieuw proberen.
                             failed = true;
+                            _usersFailedAt = DateTime.UtcNow;
                         }
                         if (!failed)
                         {
@@ -340,6 +343,9 @@ namespace Emby.Plugins.Discover
             }
             int id;
             if (users != null && users.TryGetValue(key, out id)) return id;
+            // Niet gevonden omdat de lijst niet opgehaald kon worden: dat is een storing, geen ontbrekende koppeling.
+            if (DateTime.UtcNow - _usersFailedAt < TimeSpan.FromSeconds(60))
+                throw new InvalidOperationException(DiscoverLanguage.T("seerr.unreachable"));
             DiscoverDiagnostics.Add("log.seerr.seerr_geen_seerr_gebruiker_gekoppeld_aan", key);
             return null;
         }
