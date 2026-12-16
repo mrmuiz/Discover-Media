@@ -258,6 +258,7 @@ namespace Emby.Plugins.Discover
         private static readonly object ChannelGate = new object();
         private static DiscoverChannelInfoResult _channel;
         private static DateTime _channelAt;
+        private static DateTime _channelMissAt;
 
         /// <summary>Het soort Discover-item, afgeleid van het id dat het kanaal zelf heeft uitgedeeld.</summary>
         private static DiscoverItemKind KindOf(string id, MediaBrowser.Controller.Entities.BaseItem item)
@@ -280,6 +281,8 @@ namespace Emby.Plugins.Discover
             lock (ChannelGate)
             {
                 if (_channel != null && DateTime.UtcNow - _channelAt < TimeSpan.FromMinutes(10)) return _channel;
+                // Geen kanaal gevonden: even onthouden, anders scant elke aanroep alle kanalen opnieuw.
+                if (_channel == null && DateTime.UtcNow - _channelMissAt < TimeSpan.FromMinutes(1)) return new DiscoverChannelInfoResult();
             }
             var res = new DiscoverChannelInfoResult();
             try
@@ -297,7 +300,11 @@ namespace Emby.Plugins.Discover
                 }
             }
             catch (Exception ex) { DiscoverDiagnostics.Add("log.related.kanaal_opzoeken_mislukt", ex.Message); }
-            lock (ChannelGate) { if (res.Id != null) { _channel = res; _channelAt = DateTime.UtcNow; } }
+            lock (ChannelGate)
+            {
+                if (res.Id != null) { _channel = res; _channelAt = DateTime.UtcNow; }
+                else { _channelMissAt = DateTime.UtcNow; }
+            }
             return res;
         }
 

@@ -15,12 +15,21 @@ namespace Emby.Plugins.Discover
 
     internal static class DlHttp
     {
+        // Een ongeldig adres mag de verwijzer niet laten crashen; dan gewoon geen verwijzer.
+        internal static Uri RefUri(string b)
+        {
+            Uri u;
+            return Uri.TryCreate(b, UriKind.Absolute, out u) ? u : null;
+        }
+
         internal static string BaseUrl(string url)
         {
             var b = (url ?? "").Trim().TrimEnd('/');
             if (b.Length == 0) return b;
             if (!b.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !b.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
                 b = "http://" + b;
+            if (!Uri.TryCreate(b, UriKind.Absolute, out _))
+                throw new InvalidOperationException(DiscoverLanguage.T("dl.invalid_url", b));
             return b;
         }
 
@@ -93,7 +102,7 @@ namespace Emby.Plugins.Discover
                 throw new InvalidOperationException(Fail("dl.qb.login_failed_retry"));
             using (var req = new HttpRequestMessage(HttpMethod.Post, b + "/api/v2/auth/login"))
             {
-                req.Headers.Referrer = new Uri(b);
+                req.Headers.Referrer = DlHttp.RefUri(b);
                 // Encode ourselves (UTF-8, only A-Z a-z 0-9 - _ . ~ kept): FormUrlEncodedContent differs between .NET/Mono
                 // versions for characters like ! * ' ( ) + & % and non-ASCII.
                 var body = "username=" + DlHttp.FormEncode(user) + "&password=" + DlHttp.FormEncode(pass);
@@ -145,7 +154,7 @@ namespace Emby.Plugins.Discover
                 // qBittorrent 5.2+ API key: no login, just a Bearer header on every request.
                 using (var req = new HttpRequestMessage(HttpMethod.Get, b + "/api/v2/torrents/info"))
                 {
-                    req.Headers.Referrer = new Uri(b);
+                    req.Headers.Referrer = DlHttp.RefUri(b);
                     req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
                     using (var resp = await Http.SendAsync(req, ct).ConfigureAwait(false))
                     {
@@ -162,7 +171,7 @@ namespace Emby.Plugins.Discover
                 var cookie = await Login(url, user, pass, ct, attempt > 0).ConfigureAwait(false);
                 using (var req = new HttpRequestMessage(HttpMethod.Get, b + "/api/v2/torrents/info"))
                 {
-                    req.Headers.Referrer = new Uri(b);
+                    req.Headers.Referrer = DlHttp.RefUri(b);
                     if (!string.IsNullOrEmpty(cookie)) req.Headers.TryAddWithoutValidation("Cookie", cookie);
                     using (var resp = await Http.SendAsync(req, ct).ConfigureAwait(false))
                     {

@@ -298,7 +298,7 @@ namespace Emby.Plugins.Discover
                 if (m == null && p.Type == "movie") m = arr.FirstOrDefault(a => a.Type == "movie" && a.TmdbId == p.TmdbId);
                 if (m == null) continue;
                 p.State = m.State;
-                p.Reason = m.Reason;
+                p.Reason = StripPaths(m.Reason);
                 p.Client = m.Client;
                 p.Indexer = m.Indexer;
                 p.Detail = m.Detail;
@@ -381,7 +381,7 @@ namespace Emby.Plugins.Discover
                 Type = type, TmdbId = tmdbId, Title = title, Label = label ?? "", Name = epTitle,
                 Size = r.size, SizeLeft = r.sizeleft, State = MapState(r), TimeLeft = ParseTime(r.timeleft),
                 Release = r.title, Detail = detail.Count > 0 ? string.Join(" · ", detail) : null,
-                Reason = why.Count > 0 ? string.Join(" · ", why) : null,
+                Reason = StripPaths(why.Count > 0 ? string.Join(" · ", why) : null),
                 Client = string.IsNullOrWhiteSpace(r.downloadClient) ? null : r.downloadClient,
                 Indexer = string.IsNullOrWhiteSpace(r.indexer) ? null : r.indexer,
                 DownloadId = r.downloadId,
@@ -584,6 +584,15 @@ namespace Emby.Plugins.Discover
             return _data;
         }
 
+        // Meldingen van Radarr/Sonarr/downloaders kunnen serverpaden bevatten; die gaan naar alle gebruikers.
+        private static readonly System.Text.RegularExpressions.Regex PathLike =
+            new System.Text.RegularExpressions.Regex(@"(?:[A-Za-z]:\\|/)[^\s""'`]*[/\\][^\s""'`]*");
+
+        internal static string StripPaths(string s)
+        {
+            return string.IsNullOrEmpty(s) ? s : PathLike.Replace(s, "…");
+        }
+
         private static void Save(IJsonSerializer json)
         {
             try
@@ -596,8 +605,10 @@ namespace Emby.Plugins.Discover
                 try { File.Replace(tmp, path, null); }
                 catch
                 {
-                    File.Delete(path);
-                    File.Move(tmp, path);
+                    // Eerst overschrijven en pas dan het tijdelijke bestand weggooien: lukt de kopie niet, dan blijft het oude
+                    // bestand staan in plaats van dat de aanvragengeschiedenis verdwijnt.
+                    File.Copy(tmp, path, true);
+                    try { File.Delete(tmp); } catch { }
                 }
             }
             catch (Exception ex) { DiscoverDiagnostics.Add("log.queue.aanvragenlijst_opslaan_mislukt", ex.Message); }

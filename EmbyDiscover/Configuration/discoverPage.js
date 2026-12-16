@@ -261,9 +261,9 @@ function dcBottomBarOffset(self) {
             return
         }
         var urls = [ApiClient.getUrl("web/ConfigurationPage", {
-            name: "discoverbuttonjs1445"
+            name: "discoverbuttonjs1446"
         }), ApiClient.getUrl("web/configurationpage", {
-            name: "discoverbuttonjs1445"
+            name: "discoverbuttonjs1446"
         }), ApiClient.getUrl("Plugins/Discover/Script")];
         var n = 0;
         (function next() {
@@ -3341,8 +3341,9 @@ function dcBottomBarOffset(self) {
                     });
                     return ok
                 }, function() {
+                    // Niet cachen; en niet ongefilterd zoeken (dat zou ook Live TV-opnames meenemen).
                     libViewsP = null;
-                    return []
+                    return null
                 })
             }
             return libViewsP
@@ -3351,11 +3352,19 @@ function dcBottomBarOffset(self) {
         function libraryQuery(q, tv) {
             var uid = ApiClient.getCurrentUserId();
             return libraryViews().then(function(views) {
+                if (!views) {
+                    return {
+                        Items: []
+                    }
+                }
                 var vs = views.filter(function(v) {
                     return !v.ct || v.ct === "mixed" || v.ct === "homevideos" || (tv === null ? v.ct === "tvshows" || v.ct === "movies" : v.ct === (tv ? "tvshows" : "movies"))
                 });
                 if (!vs.length) {
-                    return getJson("Users/" + uid + "/Items", q)
+                    // Geen gewone bibliotheek (alleen Live TV, of niets): niets zoeken, in plaats van alles.
+                    return {
+                        Items: []
+                    }
                 }
                 return Promise.all(vs.map(function(v) {
                     var qq = {};

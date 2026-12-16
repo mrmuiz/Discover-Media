@@ -5,6 +5,8 @@
   "api.enter_your_tmdb_api_key_in_the_plugin_settings": "Enter your TMDB API key in the plugin settings first (Dashboard > Plugins > Discover).",
   "api.invalid_request": "Invalid request.",
   "api.loading_failed": "Loading failed: ",
+  "cfg.load_incomplete": "Not all settings loaded. Reload the page before saving.",
+  "dl.invalid_url": "Invalid address: {0}",
   "api.unexpected_error": "Something went wrong. The details are in the log.",
   "log.api.admin_check_mislukt": "api: administrator check failed: {0}",
   "log.api.tvdb_opzoeken_mislukt": "api: looking up the TVDB id for {0} failed: {1}",

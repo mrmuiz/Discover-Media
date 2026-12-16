@@ -5,7 +5,7 @@
     'use strict';
     // Versie op één plek. tools/check-jsversion.py bewaakt dat DC_VER gelijk is aan <Version> in de csproj,
     // zodat dit nummer (dat hieronder ook het herinjectie-slot is) nooit achterloopt op een release.
-    var DC_VER = '1.4.2.29';
+    var DC_VER = '1.4.2.30';
     var DC_DATE = '2026-12-16';
     if (window.__discoverRequestButtonVersion === DC_VER) { return; }
     if (window.__discoverRequestButton) {
@@ -2388,7 +2388,12 @@
             // rij nog 0 breed zijn, dan bleef de pijl naar rechts weg) en bij het aanwijzen met de muis.
             wrap.addEventListener('mouseenter', function () { updateRowArrows(wrap); });
             if (typeof ResizeObserver === 'function') {
-                try { new ResizeObserver(function () { updateRowArrows(wrap); }).observe(row); } catch (x) { }
+                // Eén observer per rij: een vorige (bij opnieuw opbouwen van de rij) eerst loskoppelen.
+                try {
+                    if (row._dcRO) { row._dcRO.disconnect(); }
+                    row._dcRO = new ResizeObserver(function () { updateRowArrows(wrap); });
+                    row._dcRO.observe(row);
+                } catch (x) { }
             }
             // Toetsenbord: de gefocuste poster netjes in beeld (op tv doet onRowCommand dat al).
             row.addEventListener('focusin', function (ev) {
@@ -2539,7 +2544,7 @@
             Promise.resolve(c.ajax({ type: 'GET', dataType: 'json', url: c.getUrl('Discover/ItemCast', { Id: id }) })).then(function (r) {
                 castData[id] = r || { Cast: [] };
                 schedule();
-            }, function () { castData[id] = { Cast: [] }; });
+            }, function () { castData[id] = { Cast: [] }; setTimeout(function () { delete castData[id]; }, 30000); });
             return;
         }
         var d = castData[id];
@@ -2564,7 +2569,7 @@
     // ---- De Discover-popup boven de huidige pagina ----
     // Laadt de Discover-pagina één keer onzichtbaar (alleen de popup wordt gebruikt) met dezelfde controller
     // als de echte pagina, in "embedded"-modus. Zo is de popup overal gelijk: info, cast, seizoenen, trailer, aanvragen.
-    var DC_UI_PAGE = 'discoverui1159', DC_UI_JS = 'discoveruijs1479';
+    var DC_UI_PAGE = 'discoverui1159', DC_UI_JS = 'discoveruijs1480';
     var embedPromise = null;
     function pageText(c, name) {
         var url = c.getUrl('web/ConfigurationPage', { name: name });
@@ -2725,6 +2730,8 @@
         }, function (e) {
             rowLoading[id] = false;
             rowData[id] = [];
+            // Tijdelijke fout: na 30 seconden opnieuw proberen in plaats van voor de hele sessie leeg te laten.
+            setTimeout(function () { delete rowData[id]; }, 30000);
         });
     }
 

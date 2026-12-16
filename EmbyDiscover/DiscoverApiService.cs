@@ -696,7 +696,8 @@ namespace Emby.Plugins.Discover
                 // (/trending, /upcoming) kennen geen genrefilter. Trending bevat films én series, dus die haalt
                 // beide op en voegt ze samen; de andere rijen zijn één soort.
                 bool genreSel = def.Mixed ? (request.GenreMovie > 0 || request.GenreTv > 0) : request.Genre > 0;
-                bool useDiscover = genreSel || year > 0 || sort == "new" || sort == "top";
+                // Gemengde rijen (trending) met alleen een jaar of sortering: de gewone lijst, niet de genre-tak (die is leeg zonder genre).
+                bool useDiscover = def.Mixed ? genreSel : (genreSel || year > 0 || sort == "new" || sort == "top");
 
                 if (useDiscover && !def.Mixed)
                 {

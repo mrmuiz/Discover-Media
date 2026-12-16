@@ -197,7 +197,9 @@ namespace Emby.Plugins.Discover
                         else if (!string.IsNullOrEmpty(fallbackColor))
                         {
                             DiscoverDiagnostics.Add("log.tile.mapplaatje_effen_achtergrond_gebruikt", text);
-                            input = "-f lavfi -i color=c=0x" + fallbackColor.TrimStart('#') + ":s=" + tw + "x" + th + ":d=1";
+                            // Alleen een echte RRGGBB-kleur in het ffmpeg-commando; anders een neutrale kleur.
+                            var hex = System.Text.RegularExpressions.Regex.IsMatch(fallbackColor, "^#?[0-9A-Fa-f]{6}$") ? fallbackColor.TrimStart('#') : "5B6573";
+                            input = "-f lavfi -i color=c=0x" + hex + ":s=" + tw + "x" + th + ":d=1";
                         }
                         else
                         {

@@ -288,7 +288,10 @@ namespace Emby.Plugins.Discover
                 var m = it.NameNorm;
                 if (string.IsNullOrEmpty(m)) continue;
                 if (m == n) return it;
-                if (n.Length >= 15 && m.Length >= 15 && (m.Contains(n) || n.Contains(m))) return it;
+                // Alleen een echte voorvoegsel-match (bv. de bestandsnaam met extra tags), geen losse deelstring
+                // die een andere release kan zijn ("S01E01.720p" in "S01E01.720p.WEB...").
+                if (n.Length >= 15 && m.Length >= 15 && Math.Abs(m.Length - n.Length) <= 4 &&
+                    (m.StartsWith(n, StringComparison.Ordinal) || n.StartsWith(m, StringComparison.Ordinal))) return it;
             }
             return null;
         }

@@ -45,6 +45,7 @@ define(['emby-input', 'emby-button', 'emby-select', 'emby-checkbox'], function (
         "cfg.installed": "Installed: ",
         "cfg.installed_2": " – installed",
         "cfg.is_installed_restart_emby_to_activate_it": " is installed. Restart Emby to activate it.",
+        "cfg.load_incomplete": "Not all settings loaded. Reload the page before saving.",
         "cfg.loading_the_overview_failed": "Loading the overview failed: ",
         "cfg.loading_tmdb_languages": "Loading TMDB languages...",
         "cfg.loading_users": "Loading users...",
@@ -485,9 +486,12 @@ var FLAGS = {
                     open(false); button.focus();
                 }
             });
-            document.addEventListener('click', function (e) {
+            // Eén document-listener per pagina, niet één per keer dat de keuzelijst opnieuw wordt opgebouwd.
+            if (view.__dcPickerDoc) { document.removeEventListener('click', view.__dcPickerDoc, true); }
+            view.__dcPickerDoc = function (e) {
                 if (!picker.contains(e.target) && !list.hidden) { open(false); }
-            }, true);
+            };
+            document.addEventListener('click', view.__dcPickerDoc, true);
         }
 
         paintTheme(picker, list, button);
@@ -1361,6 +1365,14 @@ var FLAGS = {
         });
     }
 
+    // Laden mag niet halverwege stilvallen: een fout wordt gemeld en opslaan wordt dan geblokkeerd, zodat er
+    // geen lege velden over opgeslagen sleutels heen geschreven worden.
+    function loadSafely(view, state) {
+        state.loadComplete = false;
+        try { load(view, state); state.loadComplete = true; }
+        catch (err) { console.error('Discover: instellingen laden mislukt', err); }
+    }
+
     function load(view, state) {
         setTimeout(function () { fixCheckboxes(view); }, 300);
         paintPlainSelects(view);
@@ -1493,6 +1505,11 @@ var FLAGS = {
     function save(view, state) {
         var status = el(view, 'statusSave');
         status.style.color = '';
+        if (state.loadComplete === false) {
+            status.style.color = '#e53935';
+            status.textContent = t('cfg.load_incomplete');
+            return;
+        }
         status.textContent = t('cfg.saving');
         showLoading();
         ApiClient.getPluginConfiguration(pluginId).then(function (c) {
@@ -1804,7 +1821,7 @@ var FLAGS = {
             // Sonarr en Seerr in, en de lijst met gebruikers. Een plugin-pagina is op te vragen door iedereen
             // die is ingelogd, dus eerst controleren of dat een beheerder is en anders niets laten zien.
             Promise.resolve(ApiClient.getCurrentUser()).then(function (u) {
-                if (u && u.Policy && u.Policy.IsAdministrator) { load(view, state); return; }
+                if (u && u.Policy && u.Policy.IsAdministrator) { loadSafely(view, state); return; }
                 adminOnly(view);
             }, function () { adminOnly(view); });
         });

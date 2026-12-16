@@ -1,3 +1,18 @@
+## Version 1.4.2.30 (beta)
+
+- **Trending row:** with only a year or sort selected, the mixed Trending row no longer comes back empty.
+- **Library search on Live TV:** when no regular library is available, nothing is searched instead of everything, so Live TV recordings no longer count as "in your library".
+- **Settings:** a failed settings load is reported, and saving is blocked until the page is reloaded, so blank values cannot overwrite stored keys and passwords.
+- **Path privacy:** download-client and Arr messages have server paths removed before they are shown to users.
+- **SABnzbd matching:** a release is only matched to a request when the names really match as a prefix, not on any shared fragment.
+- **Downloads:** an invalid address shows a readable message, and a bad address no longer crashes the referrer header.
+- **Save safety:** the request history is overwritten in place; if that fails the old file stays.
+- **Channel lookup:** a missing Discover channel is remembered for a minute instead of rescanning every time.
+- **Caches and retries:** temporary errors in row, cast and loader caches are retried after 30 seconds (15 seconds for the redirect check); a single failed loader request no longer hides the tile redirect for a minute.
+- **Logo and observers:** logo checks time out after 8 seconds, and row arrow observers are not left behind on re-render.
+- **Fallback colour:** the background colour for folder tiles is checked before it goes into ffmpeg.
+- **Admin pages:** the clip for the status page is prepared only for administrators; the admin check and TVDB lookups are logged when they fail.
+
 ## Version 1.4.2.29 (beta)
 
 - **Protocol per service:** each service in the settings (Radarr, Sonarr, Seerr, Ombi, SABnzbd, NZBGet, qBittorrent, Transmission) has an `http://` / `https://` choice next to its address. The default is `http://`, as before. A scheme you type in the address field wins. A warning shows when a password or API key is stored over `http://`.
