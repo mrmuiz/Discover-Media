@@ -127,6 +127,15 @@ namespace Emby.Plugins.Discover
     /// </summary>
     internal static class DownloadQueue
     {
+        // Meldingen van Radarr/Sonarr/downloaders kunnen serverpaden bevatten; die gaan naar alle gebruikers.
+        private static readonly System.Text.RegularExpressions.Regex PathLike =
+            new System.Text.RegularExpressions.Regex(@"(?:[A-Za-z]:\\|/)[^\s""'`]*[/\\][^\s""'`]*");
+
+        internal static string StripPaths(string s)
+        {
+            return string.IsNullOrEmpty(s) ? s : PathLike.Replace(s, "…");
+        }
+
         private static readonly TimeSpan Ttl = TimeSpan.FromSeconds(2);
         private static readonly SemaphoreSlim Lock = new SemaphoreSlim(1, 1);
         private static List<RawPart> _cache;
@@ -582,15 +591,6 @@ namespace Emby.Plugins.Discover
             if (_data == null) _data = new StoredRequestFile();
             if (_data.Requests == null) _data.Requests = new List<StoredRequest>();
             return _data;
-        }
-
-        // Meldingen van Radarr/Sonarr/downloaders kunnen serverpaden bevatten; die gaan naar alle gebruikers.
-        private static readonly System.Text.RegularExpressions.Regex PathLike =
-            new System.Text.RegularExpressions.Regex(@"(?:[A-Za-z]:\\|/)[^\s""'`]*[/\\][^\s""'`]*");
-
-        internal static string StripPaths(string s)
-        {
-            return string.IsNullOrEmpty(s) ? s : PathLike.Replace(s, "…");
         }
 
         private static void Save(IJsonSerializer json)
