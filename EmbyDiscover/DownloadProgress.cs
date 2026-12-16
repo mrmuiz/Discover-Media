@@ -132,7 +132,10 @@ namespace Emby.Plugins.Discover
         private static List<RawPart> _cache;
         private static DateTime _cacheAt;
 
-        internal static void Invalidate() { _cache = null; }
+        // Een generatienummer: een ophaling die al bezig was, mag na een Invalidate niets meer in de cache zetten.
+        private static int _cacheGen;
+
+        internal static void Invalidate() { Interlocked.Increment(ref _cacheGen); _cache = null; }
 
         internal static async Task<List<RawPart>> GetParts(IJsonSerializer json, CancellationToken ct)
         {
@@ -141,6 +144,7 @@ namespace Emby.Plugins.Discover
             await Lock.WaitAsync(ct).ConfigureAwait(false);
             try
             {
+                int gen = Volatile.Read(ref _cacheGen);
                 c = _cache;
                 if (c != null && DateTime.UtcNow - _cacheAt < Ttl) return c;
                 if (SeerrClient.Enabled)
@@ -159,15 +163,13 @@ namespace Emby.Plugins.Discover
                     }
                     if (Plugin.GetCurrentConfiguration().SeerrArrStatus) NudgeArr(json, seerrParts);
                     await WithSab(seerrParts, json, ct).ConfigureAwait(false);
-                    _cache = seerrParts;
-                    _cacheAt = DateTime.UtcNow;
+                    if (gen == Volatile.Read(ref _cacheGen)) { _cache = seerrParts; _cacheAt = DateTime.UtcNow; }
                     return seerrParts;
                 }
                 var list = await ArrParts(json, ct).ConfigureAwait(false);
                 NudgeArr(json, list);
                 await WithSab(list, json, ct).ConfigureAwait(false);
-                _cache = list;
-                _cacheAt = DateTime.UtcNow;
+                if (gen == Volatile.Read(ref _cacheGen)) { _cache = list; _cacheAt = DateTime.UtcNow; }
                 return list;
             }
             finally { Lock.Release(); }
@@ -742,17 +744,19 @@ namespace Emby.Plugins.Discover
             var res = new AdminRequestsDto { Limit = cfg.RequestLimit, LimitDays = cfg.RequestLimitDays };
             var all = RequestStore.All(_json);
             Dictionary<int, bool> ms = new Dictionary<int, bool>(), ts = new Dictionary<int, bool>();
+            bool statesOk = true;
             try
             {
                 if (all.Any(r => r.Type == "movie")) ms = await _arr.GetMovieStates(CancellationToken.None).ConfigureAwait(false);
                 if (all.Any(r => r.Type == "tv")) ts = await _arr.GetSeriesStates(CancellationToken.None).ConfigureAwait(false);
             }
-            catch (Exception ex) { DiscoverDiagnostics.Add("log.queue.fout_status_voor_aanvragenoverzicht", ex.Message); }
+            catch (Exception ex) { statesOk = false; DiscoverDiagnostics.Add("log.queue.fout_status_voor_aanvragenoverzicht", ex.Message); }
             foreach (var r in all)
             {
                 var states = r.Type == "tv" ? ts : ms;
-                bool hasFiles;
-                int status = states.TryGetValue(r.TmdbId, out hasFiles) ? (hasFiles ? 2 : 1) : 0;
+                bool hasFiles = false;
+                // 3 = onbekend (Radarr/Sonarr niet bereikbaar), niet "verwijderd".
+                int status = !statesOk ? 3 : states.TryGetValue(r.TmdbId, out hasFiles) ? (hasFiles ? 2 : 1) : 0;
                 res.Items.Add(new AdminRequestDto
                 {
                     UserId = r.UserId, Type = r.Type, TmdbId = r.TmdbId, Title = r.Title, Year = r.Year,
@@ -777,19 +781,21 @@ namespace Emby.Plugins.Discover
             if (mine.Count == 0) return row;
 
             Dictionary<int, bool> ms = new Dictionary<int, bool>(), ts = new Dictionary<int, bool>();
+            bool statesOk = true;
             try
             {
                 if (mine.Any(r => r.Type == "movie")) ms = await _arr.GetMovieStates(CancellationToken.None).ConfigureAwait(false);
                 if (mine.Any(r => r.Type == "tv")) ts = await _arr.GetSeriesStates(CancellationToken.None).ConfigureAwait(false);
             }
-            catch (Exception ex) { DiscoverDiagnostics.Add("log.queue.fout_status_voor_mijn_aanvragen", ex.Message); }
+            catch (Exception ex) { statesOk = false; DiscoverDiagnostics.Add("log.queue.fout_status_voor_mijn_aanvragen", ex.Message); }
 
             foreach (var r in mine)
             {
                 var states = r.Type == "tv" ? ts : ms;
-                bool hasFiles;
+                bool hasFiles = false;
                 // Niet meer in Radarr/Sonarr (geannuleerd of verwijderd): niet meer tonen.
-                if (!states.TryGetValue(r.TmdbId, out hasFiles)) continue;
+                // Bij een storing weten we het niet: dan alles tonen in plaats van alles te verbergen.
+                if (statesOk && !states.TryGetValue(r.TmdbId, out hasFiles)) continue;
                 DateTime added;
                 if (hasFiles && DateTime.TryParse(r.Added, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out added) &&
                     DateTime.UtcNow - added.ToUniversalTime() > KeepAvailable) continue;

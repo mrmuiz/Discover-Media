@@ -241,7 +241,10 @@ namespace Emby.Plugins.Discover
                     {
                         if ((int)resp.StatusCode == 429 && attempt < 2)
                         {
-                            await Task.Delay(1000 * (attempt + 1), ct).ConfigureAwait(false);
+                            // Retry-After van TMDB respecteren, met een maximum van 10 seconden.
+                            var wait = resp.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(attempt + 1);
+                            if (wait > TimeSpan.FromSeconds(10)) wait = TimeSpan.FromSeconds(10);
+                            await Task.Delay(wait, ct).ConfigureAwait(false);
                             continue;
                         }
                         resp.EnsureSuccessStatusCode();

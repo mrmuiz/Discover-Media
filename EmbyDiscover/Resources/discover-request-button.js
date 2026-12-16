@@ -5,8 +5,8 @@
     'use strict';
     // Versie op één plek. tools/check-jsversion.py bewaakt dat DC_VER gelijk is aan <Version> in de csproj,
     // zodat dit nummer (dat hieronder ook het herinjectie-slot is) nooit achterloopt op een release.
-    var DC_VER = '1.4.2.28';
-    var DC_DATE = '2026-12-15';
+    var DC_VER = '1.4.2.29';
+    var DC_DATE = '2026-12-16';
     if (window.__discoverRequestButtonVersion === DC_VER) { return; }
     if (window.__discoverRequestButton) {
         console.warn('[Discover] oudere knopcode is nog actief; vernieuw de webclient om dubbele handlers te voorkomen.');
@@ -548,14 +548,19 @@
         var h = window.location.hash || '';
         if (!/\/list(?:\/list\.html)?\?/i.test(h)) { return null; }
         var m = /[?&]parentId=([^&]+)/.exec(h);
-        return m ? decodeURIComponent(m[1]) : null;
+        return m ? safeDecode(m[1]) : null;
+    }
+
+    // Een kapotte %-reeks in de URL mag de knoppen niet bij elke tik laten crashen.
+    function safeDecode(s) {
+        try { return decodeURIComponent(s); } catch (e) { return s; }
     }
 
     function itemIdFromHash() {
         var h = window.location.hash || '';
         if (!/\/item\?/.test(h)) { return null; }
         var m = /[?&]id=([^&]+)/.exec(h);
-        return m ? decodeURIComponent(m[1]) : null;
+        return m ? safeDecode(m[1]) : null;
     }
 
     // Het statusteken van het kanaal (✓ / ⏳) staat achter de titel (zodat het niet meesorteert); oudere
@@ -641,7 +646,7 @@
         if (btn.parentNode !== play.parentNode || btn.previousElementSibling !== play) {
             play.parentNode.insertBefore(btn, play.nextSibling);
         }
-        if (btn._rm && btn.parentNode) { btn.parentNode.insertBefore(btn._rm, btn.nextSibling); }
+        if (btn._rm && btn.parentNode && btn.nextSibling !== btn._rm) { btn.parentNode.insertBefore(btn._rm, btn.nextSibling); }
         return true;
     }
 
@@ -1949,7 +1954,10 @@
             }
             if (siblingCards.length < 2) { return; }
             siblingCards.sort(function (a, b) { return a.number - b.number; });
-            siblingCards.forEach(function (item) { entry.parent.appendChild(item.card); });
+            // Alleen verplaatsen als de volgorde niet klopt; anders triggert elke sync weer de MutationObserver.
+            var ordered = siblingCards.map(function (item) { return item.card; });
+            var inOrder = ordered.every(function (c, i) { return i === 0 || ordered[i - 1].nextElementSibling === c; });
+            if (!inOrder) { ordered.forEach(function (c) { entry.parent.appendChild(c); }); }
         });
     }
 
@@ -2556,7 +2564,7 @@
     // ---- De Discover-popup boven de huidige pagina ----
     // Laadt de Discover-pagina één keer onzichtbaar (alleen de popup wordt gebruikt) met dezelfde controller
     // als de echte pagina, in "embedded"-modus. Zo is de popup overal gelijk: info, cast, seizoenen, trailer, aanvragen.
-    var DC_UI_PAGE = 'discoverui1159', DC_UI_JS = 'discoveruijs1478';
+    var DC_UI_PAGE = 'discoverui1159', DC_UI_JS = 'discoveruijs1479';
     var embedPromise = null;
     function pageText(c, name) {
         var url = c.getUrl('web/ConfigurationPage', { name: name });

@@ -1,3 +1,21 @@
+## Version 1.4.2.29 (beta)
+
+- **Protocol per service:** each service in the settings (Radarr, Sonarr, Seerr, Ombi, SABnzbd, NZBGet, qBittorrent, Transmission) has an `http://` / `https://` choice next to its address. The default is `http://`, as before. A scheme you type in the address field wins. A warning shows when a password or API key is stored over `http://`.
+- **Fix: popup crash on partly downloaded items:** the size text used a variable that shadowed the translation function, so the detail popup did not open and the queue polling stopped.
+- **Fix: repeated re-rendering on item pages:** the request button was moved on every tick, which kept the page busy (TV lag). It now moves only when needed.
+- **Fix: wrong item on request:** a movie with the same TMDB id as a series could be requested when the series lookup failed. A known type is no longer guessed.
+- **Fix: "My requests" during a Radarr/Sonarr outage:** requests were hidden and admin status showed "removed". They are now shown, and the admin list shows "unknown".
+- **Fix: Enter in confirmation dialogs:** Enter confirmed even when Cancel had focus. Enter now follows the focused button.
+- **Updates tab:** asking to install an older version (for example stable while a beta is installed) now asks for confirmation.
+- **Settings:** a saved Radarr/Sonarr profile or root folder that no longer exists is shown as "not found" instead of being silently replaced by the first option.
+- **SABnzbd / NZBGet:** a timeout on the history or status call no longer drops the whole download list.
+- **Seerr:** a partly loaded user list is no longer cached for 10 minutes.
+- **Person page and search:** an older response no longer overwrites a newer person page or search result, and search errors are shown.
+- **Smaller fixes:** transient errors no longer end a row or stay cached for the whole session; the Emby channel map refreshes after 5 minutes; a logo probe times out after 8 seconds; failed update checks are remembered for 10 minutes; TMDB rate limits honour Retry-After (max 10 s); background images larger than 10 MB are skipped; a wrong-password message needs a real qBittorrent "Fails." or 401; a failed Updater download no longer leaves a temporary file; the queue cache does not keep results from before an invalidation.
+- **Less detail to users:** unexpected server errors show a generic message; the details are in the log.
+- **Admin-only work:** the clip for the status page is prepared only for administrators.
+- **Logging:** a failed TVDB lookup and a failed administrator check are now logged instead of silently ignored.
+
 ## Version 1.4.2.28 (beta)
 
 - **Updates tab:** the version list now preselects the newest version for your channel, instead of the version that is running. "Deze versie installeren" therefore no longer installs an older version by accident.

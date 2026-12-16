@@ -547,6 +547,8 @@ namespace Emby.Plugins.Discover
                 using (var resp = await Http.GetAsync(url, ct).ConfigureAwait(false))
                 {
                     if (!resp.IsSuccessStatusCode) return false;
+                    // Achtergrondafbeeldingen zijn klein; een enorme download niet helemaal in het geheugen laden.
+                    if (resp.Content.Headers.ContentLength > 10 * 1024 * 1024) return false;
                     var bytes = await resp.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
                     if (bytes.Length < 500) return false;
                     File.WriteAllBytes(path, bytes);

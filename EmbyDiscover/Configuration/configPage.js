@@ -18,6 +18,7 @@ define(['emby-input', 'emby-button', 'emby-select', 'emby-checkbox'], function (
         "cfg.check_now": "Check now",
         "cfg.check_the_emby_log": "check the Emby log.",
         "cfg.checks_the_plugin_channel_tmdb_radarr_sonarr": "Checks the plugin, channel, TMDB, Radarr, Sonarr and user access. Useful when comparing two servers.",
+        "cfg.confirm_downgrade": "Note: this is an older version than the installed one ({0}).",
         "cfg.connect_to_the_app_first_test_connection": "Connect to the app first (Test connection)",
         "cfg.connected_to": "Connected to ",
         "cfg.connected_to_sabnzbd": "Connected to SABnzbd",
@@ -77,6 +78,7 @@ define(['emby-input', 'emby-button', 'emby-select', 'emby-checkbox'], function (
         "cfg.save": "Save",
         "cfg.saved": "(saved)",
         "cfg.saved_2": "saved",
+        "cfg.saved_value_missing": "{0} (not found on the server)",
         "cfg.saving": "Saving...",
         "cfg.saving_failed": "Saving failed: ",
         "cfg.search_users": "Search users",
@@ -89,6 +91,7 @@ define(['emby-input', 'emby-button', 'emby-select', 'emby-checkbox'], function (
         "cfg.show_the_yellow_debug_message_and_media": "Show the yellow debug message and media information on item pages",
         "cfg.size_not_available_administrators_only": "Size not available (administrators only).",
         "cfg.sonarr_series": "Sonarr (series)",
+        "cfg.status_unknown": "Unknown (Radarr/Sonarr unreachable)",
         "cfg.test_connection": "Test connection",
         "cfg.test_tmdb_key": "Test TMDB key",
         "cfg.testing": "Testing...",
@@ -101,6 +104,7 @@ define(['emby-input', 'emby-button', 'emby-select', 'emby-checkbox'], function (
         "cfg.update_to": "Update to ",
         "cfg.user": "User",
         "cfg.version": "Version ",
+        "cfg.warn_http_secret": "Warning: http sends the password or key unencrypted over the network. Choose https if the service supports it.",
         "cfg.web_client_browser_only_the_discover_media": "Web client (browser) only: the \"Discover Media\" tile opens the Discover page directly. This adds a small loader script to the web client's index.html. It takes effect right after saving, no restart needed. When turned off, the tile simply opens the channel tiles (the script stays in place but does nothing). The Emby apps (TV, mobile) are not affected; there Discover works through the channel.",
         "cfg.what_s_new_in": "What's new in ",
         "cfg.when_radarr_starts_looking_for_a_new_movie": "When Radarr starts looking for a new movie: from the announcement, from the cinema release, or only once it is released (default). Administrators can choose this per movie in the popup.",
@@ -163,7 +167,10 @@ define(['emby-input', 'emby-button', 'emby-select', 'emby-checkbox'], function (
             }
             function onKey(e) {
                 if (e.key === 'Escape') { done(false); }
-                else if (e.key === 'Enter') { done(true); }
+                else if (e.key === 'Enter') {
+                    var af = document.activeElement;
+                    done(!(af && af.classList && af.classList.contains('dcConfirmNo')));
+                }
             }
             document.addEventListener('keydown', onKey, true);
             ov.querySelector('.dcConfirmNo').addEventListener('click', function () { done(false); });
@@ -637,10 +644,11 @@ var FLAGS = {
         btnI.style.display = 'none'; btnR.style.display = 'none';
         if (!u) { return; }
         if (u.TaskId) { view.__updTaskId = u.TaskId; }
+        view.__updCurrent = u.Current || '';
         var tab = el(view, 'tab_updates');
         if (tab) { tab.textContent = 'Updates' + (u.Available ? ' \u25cf' : ''); tab.style.color = u.Available ? '#52b54b' : ''; }
         var cur = t('cfg.installed') + '<b>' + esc(u.Current || '?') + '</b>';
-        var link = function (t) { return u.Url ? '<a href="' + esc(u.Url) + '" target="_blank" rel="noopener" style="color:#52b54b">' + esc(t) + '</a>' : esc(t); };
+        var link = function (t) { return u.Url && /^https:\/\//i.test(u.Url) ? '<a href="' + esc(u.Url) + '" target="_blank" rel="noopener" style="color:#52b54b">' + esc(t) + '</a>' : esc(t); };
         var beta = u.IsBeta ? ' (beta)' : '';
         var html;
         if (u.PendingVersion) {
@@ -674,7 +682,7 @@ var FLAGS = {
             var extra = (v.IsBeta ? ' (beta)' : '') + (v.Version === u.Current ? t('cfg.installed_2') : '') +
                 (!v.HasUpdater ? t('cfg.no_updater') : '');
             var pick = u.Tag ? v.Tag === u.Tag : (u.Available ? v.Tag === u.Tag : v.Version === u.Current);
-            html += '<option value="' + esc(v.Tag) + '"' + (pick ? ' selected' : '') + '>' + esc(v.Version + extra + d) + '</option>';
+            html += '<option value="' + esc(v.Tag) + '" data-version="' + esc(v.Version) + '"' + (pick ? ' selected' : '') + '>' + esc(v.Version + extra + d) + '</option>';
         });
         sel.innerHTML = html;
         var want = list.filter(function (v) { return u.Tag ? v.Tag === u.Tag : (u.Available ? v.Tag === u.Tag : v.Version === u.Current); })[0];
@@ -721,7 +729,13 @@ var FLAGS = {
     function pickVersion(view) {
         var sel = el(view, 'selUpdVersion');
         var label = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : sel.value;
-        dcConfirm(t('cfg.install_version_confirm', label)).then(function (ok) {
+        // Een oudere versie dan de geïnstalleerde (bv. stabiel terwijl een beta draait) is een downgrade: vragen.
+        var opt = sel.options[sel.selectedIndex];
+        var picked = opt ? (opt.getAttribute('data-version') || '') : '';
+        var cur = view.__updCurrent || '';
+        var older = picked && cur && verCmp(picked, cur) < 0;
+        var msg = t('cfg.install_version_confirm', label) + (older ? ' ' + t('cfg.confirm_downgrade', cur) : '');
+        dcConfirm(msg).then(function (ok) {
             if (ok) { installUpdate(view, sel.value); }
         });
     }
@@ -756,6 +770,65 @@ var FLAGS = {
     function showLoading() { if (window.Dashboard && Dashboard.showLoadingMsg) { Dashboard.showLoadingMsg(); } }
     function hideLoading() { if (window.Dashboard && Dashboard.hideLoadingMsg) { Dashboard.hideLoadingMsg(); } }
 
+    // Adressen worden opgeslagen met schema (http:// of https://). Op de pagina staat het schema in een
+    // keuzelijst naast het adresveld; een schema dat je zelf in het veld typt, wint van de keuzelijst.
+    var URL_SECRETS = {
+        txtSeerrUrl: ['txtSeerrKey'], txtOmbiUrl: ['txtOmbiKey'], txtSabUrl: ['txtSabKey'],
+        txtQbitUrl: ['txtQbitPass', 'txtQbitKey'], txtNzbgetUrl: ['txtNzbgetPass'], txtTransUrl: ['txtTransPass'],
+        txtRadarrUrl: ['txtRadarrKey'], txtSonarrUrl: ['txtSonarrKey']
+    };
+    function schemeSelect(view, id) { return view.querySelector('select.dcScheme[data-for="' + id + '"]'); }
+    function typedScheme(v) { var m = /^(https?):\/\//i.exec(v); return m ? m[1].toLowerCase() : ''; }
+    function effectiveScheme(view, id) {
+        return typedScheme(el(view, id).value.trim()) || schemeSelect(view, id).value;
+    }
+    // Volledige URL met schema, zoals de server die verwacht.
+    function urlValue(view, id) {
+        var v = el(view, id).value.trim().replace(/\/+$/, '');
+        if (!v) { return ''; }
+        return typedScheme(v) ? v : effectiveScheme(view, id) + '://' + v;
+    }
+    // Splitst een opgeslagen URL in keuzelijst (schema) en veld (rest). Zonder schema: http, zoals voorheen.
+    function setUrlValue(view, id, stored) {
+        var s = String(stored || '').trim();
+        var sch = typedScheme(s);
+        el(view, id).value = sch ? s.slice(sch.length + 3) : s;
+        schemeSelect(view, id).value = sch || 'http';
+        updateSchemeWarn(view, id);
+    }
+    function updateSchemeWarn(view, id) {
+        var warn = view.querySelector('.dcSchemeWarn[data-for="' + id + '"]');
+        if (!warn) { return; }
+        var secret = (URL_SECRETS[id] || []).some(function (k) { var f = el(view, k); return !!f && f.value !== ''; });
+        warn.style.display = secret && effectiveScheme(view, id) === 'http' ? '' : 'none';
+    }
+    function refreshSchemeWarns(view) {
+        Object.keys(URL_SECRETS).forEach(function (id) { updateSchemeWarn(view, id); });
+    }
+    function initSchemeSelects(view) {
+        Object.keys(URL_SECRETS).forEach(function (id) {
+            var input = el(view, id);
+            if (!input || schemeSelect(view, id)) { return; }
+            var sel = document.createElement('select');
+            sel.className = 'dcScheme';
+            sel.setAttribute('data-for', id);
+            sel.innerHTML = '<option value="http">http://</option><option value="https">https://</option>';
+            var warn = document.createElement('div');
+            warn.className = 'dcSchemeWarn';
+            warn.setAttribute('data-for', id);
+            warn.style.cssText = 'display:none;color:#e0a040;font-size:.9em;margin:.3em 0';
+            warn.textContent = t('cfg.warn_http_secret');
+            input.parentNode.insertBefore(sel, input);
+            input.parentNode.appendChild(warn);
+            sel.addEventListener('change', function () { updateSchemeWarn(view, id); });
+            input.addEventListener('input', function () { updateSchemeWarn(view, id); });
+            (URL_SECRETS[id] || []).forEach(function (k) {
+                var f = el(view, k);
+                if (f) { f.addEventListener('input', function () { updateSchemeWarn(view, id); }); }
+            });
+        });
+    }
+
     function el(view, id) { return view.querySelector('#' + id); }
 
     function esc(s) {
@@ -784,7 +857,15 @@ var FLAGS = {
         });
         select.innerHTML = html;
         select.value = String(selected);
-        if (select.value !== String(selected)) { select.selectedIndex = 0; }
+        // Opgeslagen waarde bestaat niet meer (profiel of rootmap verwijderd): tonen als 'niet gevonden' in plaats
+        // van stil de eerste optie te kiezen; anders schrijft opslaan die vervanging weg.
+        if (selected != null && String(selected) !== '' && select.value !== String(selected)) {
+            var missing = document.createElement('option');
+            missing.value = String(selected);
+            missing.textContent = t('cfg.saved_value_missing', String(selected));
+            select.insertBefore(missing, select.firstChild);
+            select.value = String(selected);
+        }
     }
 
     function fillSaved(view, kind, profileId, rootFolder) {
@@ -909,7 +990,7 @@ var FLAGS = {
     // name = 'Seerr' of 'Ombi'; de velden heten statusSeerr/txtSeerrUrl/txtSeerrKey, en zo ook voor Ombi.
     function testRequestService(view, name) {
         var status = el(view, 'status' + name);
-        var url = el(view, 'txt' + name + 'Url').value.trim();
+        var url = urlValue(view, 'txt' + name + 'Url');
         var key = el(view, 'txt' + name + 'Key').value.trim();
         status.style.color = '';
         status.textContent = t('cfg.testing');
@@ -953,7 +1034,7 @@ var FLAGS = {
         ApiClient.ajax({
             type: 'POST',
             url: ApiClient.getUrl('Discover/TestConnection'),
-            data: JSON.stringify({ Type: type, Url: el(view, urlId).value.trim(), Username: el(view, userId).value.trim(), Password: el(view, passId).value, ApiKey: keyId ? el(view, keyId).value.trim() : '' }),
+            data: JSON.stringify({ Type: type, Url: urlValue(view, urlId), Username: el(view, userId).value.trim(), Password: el(view, passId).value, ApiKey: keyId ? el(view, keyId).value.trim() : '' }),
             contentType: 'application/json',
             dataType: 'json'
         }).then(function (r) {
@@ -977,7 +1058,7 @@ var FLAGS = {
 
     function testSab(view) {
         var status = el(view, 'statusSab');
-        var url = el(view, 'txtSabUrl').value.trim();
+        var url = urlValue(view, 'txtSabUrl');
         var key = el(view, 'txtSabKey').value.trim();
         status.style.color = '';
         status.textContent = t('cfg.testing');
@@ -1198,13 +1279,13 @@ var FLAGS = {
             items.forEach(function (i) { var n = names[normId(i.UserId)] || '?'; perUser[n] = (perUser[n] || 0) + 1; });
             var sum = Object.keys(perUser).sort(function (a, b) { return perUser[b] - perUser[a]; })
                 .map(function (n) { return esc(n) + ': ' + perUser[n]; }).join(' \u00B7 ');
-            var st = [t('cfg.removed'), t('channel.requested_2'), t('btn.available')];
+            var st = [t('cfg.removed'), t('channel.requested_2'), t('btn.available'), t('cfg.status_unknown')];
             var html = '<div class="dcReqSum">' + sum + '</div><table class="dcReqTable"><thead><tr><th></th><th>' +
                 t('btn.title_fallback') + '</th><th>' + t('cfg.user') + '</th><th>' +
                 t('cfg.date') + '</th><th>' + t('btn.status') + '</th></tr></thead><tbody>';
             items.forEach(function (i) {
                 var poster = i.Poster ? '<img loading="lazy" src="' + esc(i.Poster) + '" alt="">' : '';
-                html += '<tr><td>' + poster + '</td><td>' + esc(i.Title || '?') + (i.Year ? ' (' + i.Year + ')' : '') +
+                html += '<tr><td>' + poster + '</td><td>' + esc(i.Title || '?') + (i.Year ? ' (' + esc(i.Year) + ')' : '') +
                     ' <span class="dcUserTag">' + (i.Type === 'tv' ? t('cfg.series') : t('cfg.movie')) + '</span></td><td>' +
                     esc(names[normId(i.UserId)] || '?') + '</td><td>' + esc(fmtDate(i.Added)) + '</td><td class="dcReqSt' + (i.Status | 0) + '">' + st[i.Status | 0] + '</td></tr>';
             });
@@ -1371,27 +1452,28 @@ var FLAGS = {
                 c.RequestService === 'seerr' ? (c.SeerrArrStatus ? 'seerr-arr' : 'seerr')
                 : c.RequestService === 'ombi' ? (c.SeerrArrStatus ? 'ombi-arr' : 'ombi')
                 : 'arr';
-            el(view, 'txtSeerrUrl').value = c.SeerrUrl || '';
+            setUrlValue(view, 'txtSeerrUrl', c.SeerrUrl);
             el(view, 'txtSeerrKey').value = c.SeerrApiKey || '';
-            el(view, 'txtOmbiUrl').value = c.OmbiUrl || '';
+            setUrlValue(view, 'txtOmbiUrl', c.OmbiUrl);
             el(view, 'txtOmbiKey').value = c.OmbiApiKey || '';
-            el(view, 'txtSabUrl').value = c.SabUrl || '';
+            setUrlValue(view, 'txtSabUrl', c.SabUrl);
             el(view, 'txtSabKey').value = c.SabApiKey || '';
-            el(view, 'txtQbitUrl').value = c.QbitUrl || '';
+            setUrlValue(view, 'txtQbitUrl', c.QbitUrl);
             el(view, 'txtQbitUser').value = c.QbitUser || '';
             el(view, 'txtQbitPass').value = c.QbitPassword || '';
             el(view, 'txtQbitKey').value = c.QbitApiKey || '';
-            el(view, 'txtNzbgetUrl').value = c.NzbgetUrl || '';
+            setUrlValue(view, 'txtNzbgetUrl', c.NzbgetUrl);
             el(view, 'txtNzbgetUser').value = c.NzbgetUser || '';
             el(view, 'txtNzbgetPass').value = c.NzbgetPassword || '';
-            el(view, 'txtTransUrl').value = c.TransmissionUrl || '';
+            setUrlValue(view, 'txtTransUrl', c.TransmissionUrl);
             el(view, 'txtTransUser').value = c.TransmissionUser || '';
             el(view, 'txtTransPass').value = c.TransmissionPassword || '';
             updateServiceView(view);
-            el(view, 'txtRadarrUrl').value = c.RadarrUrl || '';
+            setUrlValue(view, 'txtRadarrUrl', c.RadarrUrl);
             el(view, 'txtRadarrKey').value = c.RadarrApiKey || '';
-            el(view, 'txtSonarrUrl').value = c.SonarrUrl || '';
+            setUrlValue(view, 'txtSonarrUrl', c.SonarrUrl);
             el(view, 'txtSonarrKey').value = c.SonarrApiKey || '';
+            refreshSchemeWarns(view);
             fillSaved(view, 'Radarr', c.RadarrQualityProfileId || 0, c.RadarrRootFolder || '');
             el(view, 'selRadarrAvail').value = c.RadarrMinimumAvailability || 'released';
             fillSaved(view, 'Sonarr', c.SonarrQualityProfileId || 0, c.SonarrRootFolder || '');
@@ -1462,28 +1544,28 @@ var FLAGS = {
                 : svc === 'ombi' || svc === 'ombi-arr' ? 'ombi'
                 : 'arr';
             c.SeerrArrStatus = svc === 'seerr-arr' || svc === 'ombi-arr';
-            c.SeerrUrl = el(view, 'txtSeerrUrl').value.trim();
+            c.SeerrUrl = urlValue(view, 'txtSeerrUrl');
             c.SeerrApiKey = el(view, 'txtSeerrKey').value.trim();
-            c.OmbiUrl = el(view, 'txtOmbiUrl').value.trim();
+            c.OmbiUrl = urlValue(view, 'txtOmbiUrl');
             c.OmbiApiKey = el(view, 'txtOmbiKey').value.trim();
-            c.SabUrl = el(view, 'txtSabUrl').value.trim();
+            c.SabUrl = urlValue(view, 'txtSabUrl');
             c.SabApiKey = el(view, 'txtSabKey').value.trim();
-            c.QbitUrl = el(view, 'txtQbitUrl').value.trim();
+            c.QbitUrl = urlValue(view, 'txtQbitUrl');
             c.QbitUser = el(view, 'txtQbitUser').value.trim();
             c.QbitPassword = el(view, 'txtQbitPass').value;
             c.QbitApiKey = el(view, 'txtQbitKey').value.trim();
-            c.NzbgetUrl = el(view, 'txtNzbgetUrl').value.trim();
+            c.NzbgetUrl = urlValue(view, 'txtNzbgetUrl');
             c.NzbgetUser = el(view, 'txtNzbgetUser').value.trim();
             c.NzbgetPassword = el(view, 'txtNzbgetPass').value;
-            c.TransmissionUrl = el(view, 'txtTransUrl').value.trim();
+            c.TransmissionUrl = urlValue(view, 'txtTransUrl');
             c.TransmissionUser = el(view, 'txtTransUser').value.trim();
             c.TransmissionPassword = el(view, 'txtTransPass').value;
-            c.RadarrUrl = el(view, 'txtRadarrUrl').value.trim();
+            c.RadarrUrl = urlValue(view, 'txtRadarrUrl');
             c.RadarrApiKey = el(view, 'txtRadarrKey').value.trim();
             c.RadarrQualityProfileId = parseInt(el(view, 'selRadarrProfile').value, 10) || 0;
             c.RadarrRootFolder = el(view, 'selRadarrRoot').value || '';
             c.RadarrMinimumAvailability = el(view, 'selRadarrAvail').value || 'released';
-            c.SonarrUrl = el(view, 'txtSonarrUrl').value.trim();
+            c.SonarrUrl = urlValue(view, 'txtSonarrUrl');
             c.SonarrApiKey = el(view, 'txtSonarrKey').value.trim();
             c.SonarrQualityProfileId = parseInt(el(view, 'selSonarrProfile').value, 10) || 0;
             c.SonarrRootFolder = el(view, 'selSonarrRoot').value || '';
@@ -1520,7 +1602,7 @@ var FLAGS = {
 
     function testConnection(view, kind, state) {
         var status = el(view, 'status' + kind);
-        var url = el(view, 'txt' + kind + 'Url').value.trim();
+        var url = urlValue(view, 'txt' + kind + 'Url');
         var key = el(view, 'txt' + kind + 'Key').value.trim();
 
         status.style.color = '';
@@ -1602,6 +1684,7 @@ var FLAGS = {
     return function (view, params) {
         var state = { dirty: false, languageRequest: 0 };
         var form = view.querySelector('.discoverForm');
+        initSchemeSelects(view);
 
         // Zodra de gebruiker iets wijzigt, is de invoer 'dirty' tot het is opgeslagen
         form.addEventListener('input', function () { state.dirty = true; });

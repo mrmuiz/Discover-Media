@@ -322,7 +322,7 @@ namespace Emby.Plugins.Discover
                             // Niets bewaren bij een fout: een lege lijst tien minuten vasthouden betekent dat
                             // elke aanvraag in die tijd op naam van de API-sleutel binnenkomt, en dus langs de
                             // limieten en de goedkeuring van Seerr heen. Liever de volgende keer opnieuw proberen.
-                            if (map.Count == 0) { failed = true; }
+                            failed = true;
                         }
                         if (!failed)
                         {

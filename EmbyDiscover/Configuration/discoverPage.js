@@ -261,9 +261,9 @@ function dcBottomBarOffset(self) {
             return
         }
         var urls = [ApiClient.getUrl("web/ConfigurationPage", {
-            name: "discoverbuttonjs1444"
+            name: "discoverbuttonjs1445"
         }), ApiClient.getUrl("web/configurationpage", {
-            name: "discoverbuttonjs1444"
+            name: "discoverbuttonjs1445"
         }), ApiClient.getUrl("Plugins/Discover/Script")];
         var n = 0;
         (function next() {
@@ -376,6 +376,8 @@ function dcBottomBarOffset(self) {
         var items = {};
         var current = null;
         var searchTimer = null;
+        var personSeq = 0; // zo negeren we antwoorden van een persoon die al vervangen is
+        var searchSeq = 0; // idem voor zoekopdrachten
         var loaded = false;
         var isAdmin = false;
         var radarrSet = false,
@@ -473,9 +475,9 @@ function dcBottomBarOffset(self) {
             }
             var u = ["B", "KB", "MB", "GB", "TB"],
                 i = 0,
-                t = total;
-            while (t >= 1024 && i < 4) {
-                t /= 1024;
+                scaled = total;
+            while (scaled >= 1024 && i < 4) {
+                scaled /= 1024;
                 i++
             }
             var div = Math.pow(1024, i);
@@ -1239,7 +1241,11 @@ function dcBottomBarOffset(self) {
             return new Promise(function(resolve) {
                 var probe = new Image;
                 probe.crossOrigin = "anonymous";
+                var timer = setTimeout(function() {
+                    resolve(null)
+                }, 8000);
                 probe.onload = function() {
+                    clearTimeout(timer);
                     var st = null;
                     try {
                         st = logoStats(probe)
@@ -1249,6 +1255,7 @@ function dcBottomBarOffset(self) {
                     resolve(st)
                 };
                 probe.onerror = function() {
+                    clearTimeout(timer);
                     resolve(null)
                 };
                 probe.src = url + (url.indexOf("?") === -1 ? "?" : "&") + "dcprobe=1"
@@ -1727,6 +1734,7 @@ function dcBottomBarOffset(self) {
         }
 
         function openPerson(pid, name, fromLink) {
+            var seq = ++personSeq;
             if (!fromLink) { enterInnerPage(); }
             personFromLink = !!fromLink;
             personPrev = null;
@@ -1756,6 +1764,7 @@ function dcBottomBarOffset(self) {
                 Id: pid
             });
             personInfo.then(function(p) {
+                if (seq !== personSeq) { return }
                 if (!p || !p.Found || !content.querySelector(".dcPersonHead")) {
                     return
                 }
@@ -1796,6 +1805,7 @@ function dcBottomBarOffset(self) {
             Promise.all([creditsP, ownedP, personInfo.then(null, function() {
                 return null
             })]).then(function(res) {
+                if (seq !== personSeq) { return }
                 var who = res[2] || {};
                 var box = content.querySelector(".dcPersonRows");
                 if (!box) {
@@ -1874,6 +1884,7 @@ function dcBottomBarOffset(self) {
                     }
                 }
             }, function() {
+                if (seq !== personSeq) { return }
                 var box = content.querySelector(".dcPersonRows");
                 if (box) {
                     box.innerHTML = '<div class="dcMsg">' + t('ui.loading_failed') + "</div>"
@@ -2088,6 +2099,9 @@ function dcBottomBarOffset(self) {
                     grid.innerHTML = '<div class="dcMsg">' + t('ui.no_results') + "</div>"
                 }
             }, function() {
+                if (browse !== b || (b.req || 0) !== reqNo) {
+                    return
+                }
                 b.loading = false;
                 if (btn) {
                     var m = content.querySelector(".dcMore");
@@ -2175,8 +2189,8 @@ function dcBottomBarOffset(self) {
                 st.loading = false;
                 maybeLoadMore(el)
             }, function() {
-                st.loading = false;
-                st.done = true
+                // Tijdelijke fout: niet als 'einde van de rij' markeren; bij de volgende scroll opnieuw proberen.
+                st.loading = false
             })
         }
 
@@ -2189,7 +2203,7 @@ function dcBottomBarOffset(self) {
             scheduleQueue(0);
             api("GET", "Discover/Home", { Lang: viewerLang() }).then(function(r) {
                 if (r && r.Strings) { STR = r.Strings; }
-                var culture = String(r.LanguageAuto && document.documentElement.lang || r.Language || "").toLowerCase();
+                var culture = String(r && r.LanguageAuto && document.documentElement.lang || r && r.Language || "").toLowerCase();
                 uiLanguage = uiCode(culture);
                 input.placeholder = t('ui.search_movies_and_series');
                 if (r.Message) {
@@ -2218,14 +2232,16 @@ function dcBottomBarOffset(self) {
         }
 
         function doSearch(q) {
+            var seq = ++searchSeq;
             browse = null;
             homeShown = false;
             content.innerHTML = '<div class="dcRowTitle">' + t('ui.searching') + '</div><div class="dcSkelRow">' + skelCards(8) + "</div>";
             api("GET", "Discover/Search", {
                 Query: q
             }).then(function(r) {
-                var list = r.Items || [];
-                var people = r.People || [];
+                if (seq !== searchSeq) { return }
+                var list = (r && r.Items) || [];
+                var people = (r && r.People) || [];
                 var html = "";
                 if (people.length) {
                     html += '<div class="dcRowTitle">' + t('ui.people') + "</div>" + rowWrapHtml('<div class="dcRow dcPeopleRow">' + people.map(personHtml).join("") + "</div>")
@@ -2237,6 +2253,9 @@ function dcBottomBarOffset(self) {
                 }
                 content.innerHTML = html || '<div class="dcMsg">' + t('ui.nothing_found_for') + esc(q) + '".</div>';
                 setTimeout(updateAllArrows, 0)
+            }, function() {
+                if (seq !== searchSeq) { return }
+                content.innerHTML = '<div class="dcMsg">' + t('ui.loading_failed') + "</div>"
             })
         }
 
@@ -3184,6 +3203,7 @@ function dcBottomBarOffset(self) {
         }
         var embyMap = null;
         var mapPromise = null;
+        var mapAt = 0;
 
         function getJson(path, query) {
             return ApiClient.ajax({
@@ -3212,9 +3232,10 @@ function dcBottomBarOffset(self) {
         }
 
         function buildEmbyMap() {
-            if (mapPromise) {
+            if (mapPromise && Date.now() - mapAt < 300000) {
                 return mapPromise
             }
+            mapAt = Date.now();
             var uid = ApiClient.getCurrentUserId();
             mapPromise = getJson("Channels", {
                 UserId: uid
@@ -3320,6 +3341,7 @@ function dcBottomBarOffset(self) {
                     });
                     return ok
                 }, function() {
+                    libViewsP = null;
                     return []
                 })
             }
@@ -4292,6 +4314,7 @@ function dcBottomBarOffset(self) {
             var q = input.value.trim();
             searchTimer = setTimeout(function() {
                 if (q.length < 2) {
+                    searchSeq++;
                     if (loaded) {
                         loadHome()
                     }
@@ -5114,7 +5137,9 @@ function dcBottomBarOffset(self) {
         });
         view.addEventListener("viewhide", function() {
             clearTimeout(queueTimer);
-            queueTimer = null
+            queueTimer = null;
+            clearTimeout(searchTimer);
+            searchTimer = null
         })
     }
 });

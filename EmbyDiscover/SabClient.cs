@@ -264,7 +264,8 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                // Een time-out van HttpClient is ook een OperationCanceledException; alleen echte annulering doorgeven.
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.sab.fout_sabnzbd_geschiedenis_lezen", ex.Message);
             }
             return snap;

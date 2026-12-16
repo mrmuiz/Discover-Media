@@ -123,7 +123,8 @@ namespace Emby.Plugins.Discover
                     if (!ok)
                     {
                         _failUntil = DateTime.UtcNow.AddMinutes(5); _failFor = failKey;
-                        bool wrongPassword = string.Equals(text, "Fails.", StringComparison.OrdinalIgnoreCase) || code == 401 || resp.IsSuccessStatusCode;
+                        // Alleen een echt 'Fails.' of 401 telt als fout wachtwoord; een ander 200-antwoord (bv. een proxy-loginpagina) niet.
+                        bool wrongPassword = string.Equals(text, "Fails.", StringComparison.OrdinalIgnoreCase) || code == 401;
                         throw new InvalidOperationException(Fail("dl.qb.login_failed") +
                             (wrongPassword ? Fail("dl.qb.check_credentials") : " (HTTP " + code + ")"));
                     }
@@ -418,7 +419,8 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                // Een time-out van HttpClient is ook een OperationCanceledException; alleen echte annulering doorgeven.
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 // Status niet kunnen lezen: de pauzestand en snelheid niet tonen alsof ze bekend zijn.
                 snap.HasGlobal = false;
             }

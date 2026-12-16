@@ -31,6 +31,10 @@ namespace Emby.Plugins.Discover
         private static readonly SemaphoreSlim Gate = new SemaphoreSlim(1, 1);
         private static UpdateInfo _cache;
         private static DateTime _cacheAt = DateTime.MinValue;
+        // Een mislukte controle (bv. GitHub-limiet) 10 minuten onthouden, zodat elke dashboard-poll niet opnieuw belt.
+        private static UpdateInfo _lastError;
+        private static DateTime _lastErrorAt = DateTime.MinValue;
+        private static bool _lastErrorBeta;
         private static bool _cacheBeta;
 
         /// <summary>Versie die al geïnstalleerd is maar pas na een herstart actief wordt.</summary>
@@ -68,6 +72,8 @@ namespace Emby.Plugins.Discover
             var beta = cfg.UpdateIncludeBeta;
             if (!fresh && _cache != null && _cacheBeta == beta && DateTime.UtcNow - _cacheAt < TimeSpan.FromMinutes(30))
                 return Finish(_cache);
+            if (!fresh && _lastError != null && _lastErrorBeta == beta && DateTime.UtcNow - _lastErrorAt < TimeSpan.FromMinutes(10))
+                return Finish(_lastError);
 
             var info = new UpdateInfo { Current = Current.ToString() };
             try
@@ -114,7 +120,8 @@ namespace Emby.Plugins.Discover
                 info.Error = ex.Message;
                 DiscoverDiagnostics.Add("log.update.update_kijken_mislukt", ex.Message);
             }
-            if (info.Error == null) { _cache = info; _cacheAt = DateTime.UtcNow; _cacheBeta = beta; }
+            if (info.Error == null) { _cache = info; _cacheAt = DateTime.UtcNow; _cacheBeta = beta; _lastError = null; }
+            else { _lastError = info; _lastErrorAt = DateTime.UtcNow; _lastErrorBeta = beta; }
             return Finish(info);
         }
 
@@ -202,9 +209,9 @@ namespace Emby.Plugins.Discover
 
                 var target = PluginFilePath();
                 var temp = target + ".download";
-                File.WriteAllBytes(temp, bytes);
                 try
                 {
+                    File.WriteAllBytes(temp, bytes);
                     if (File.Exists(target)) File.Replace(temp, target, target + ".bak");
                     else File.Move(temp, target);
                 }

@@ -515,8 +515,9 @@ namespace Emby.Plugins.Discover
         public object Get(DiscoverStatusRequest request)
         {
             var cfg = Plugin.GetCurrentConfiguration();
-            string clipError;
-            var clipPath = ClipPathOrError(out clipError);
+            // Het klaarzetten van de clip (ffmpeg, schrijven naar schijf) alleen voor beheerders, zie hieronder.
+            string clipError = null;
+            string clipPath = null;
             var viewer = ViewerCode(request == null ? null : request.Lang, request != null && request.Force);
             var resp = new DiscoverStatusResponse
             {
@@ -557,6 +558,7 @@ namespace Emby.Plugins.Discover
             {
                 return resp;
             }
+            clipPath = ClipPathOrError(out clipError);
             resp.LoadedAt = DiscoverDiagnostics.LoadedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
             resp.ChannelCalls = DiscoverDiagnostics.ChannelCalls;
             resp.Requests = DiscoverDiagnostics.Requests;
@@ -616,7 +618,7 @@ namespace Emby.Plugins.Discover
             {
                 _logger.Error("Discover: loading home failed: {0}", ex.Message);
                 DiscoverDiagnostics.Add("log.api.fout_home_laden", ex.Message);
-                resp.Message = DiscoverLanguage.T("api.loading_failed") + ex.Message;
+                resp.Message = DiscoverLanguage.T("api.loading_failed") + DiscoverLanguage.T("api.unexpected_error");
             }
             return resp;
         }
@@ -1022,7 +1024,8 @@ namespace Emby.Plugins.Discover
             {
                 if (ex is OperationCanceledException) throw;
                 DiscoverDiagnostics.Add("log.api.fout_trailer", request.Type, request.TmdbId, ex.Message);
-                throw; // de knop toont dan "Trailer ophalen mislukt" in plaats van "geen trailer"
+                // Geen ruwe tekst naar de gebruiker; de details staan in het logboek. De knop toont dan "Trailer ophalen mislukt".
+                throw new InvalidOperationException(DiscoverLanguage.T("api.unexpected_error"));
             }
             return res;
         }
@@ -1221,9 +1224,9 @@ namespace Emby.Plugins.Discover
                 }
                 // Anders: eerst de kanaal-cache (die weet film vs serie), dan het meegegeven id.
                 if (hit == null) { hit = DiscoverMediaChannel.FindCached(name, request.Year, request.Overview, out tv); }
-                if (hit == null && request.TmdbId > 0)
+                if (hit == null && request.TmdbId > 0 && !knowsType)
                 {
-                    // Trailers-kanaal of ProviderIds.Tmdb: probeer film, dan serie.
+                    // Trailers-kanaal of ProviderIds.Tmdb: probeer film, dan serie. Bij een bekend soort niet raden.
                     try
                     {
                         hit = await _tmdb.GetMovie(request.TmdbId, CancellationToken.None).ConfigureAwait(false);
@@ -1385,7 +1388,7 @@ namespace Emby.Plugins.Discover
                 }
                 bool isAdminRequester = false;
                 try { var ai = _auth.GetAuthorizationInfo(Request); isAdminRequester = ai != null && ai.User != null && ai.User.Policy != null && ai.User.Policy.IsAdministrator; }
-                catch { }
+                catch (Exception ex) { DiscoverDiagnostics.Add("log.api.admin_check_mislukt", ex.Message); }
                 string reservedKey;
                 var limitMsg = RequestAccess.Reserve(_json, requesterId, isAdminRequester, out reservedKey);
                 if (limitMsg != null)
@@ -1407,7 +1410,7 @@ namespace Emby.Plugins.Discover
                     if (tv)
                     {
                         try { var ext4k = await _tmdb.GetTvExternalIds(request.TmdbId, CancellationToken.None).ConfigureAwait(false); tvdb = ext4k?.tvdb_id ?? 0; }
-                        catch { }
+                        catch (Exception ex) { DiscoverDiagnostics.Add("log.api.tvdb_opzoeken_mislukt", request.TmdbId, ex.Message); }
                     }
                     added = await RequestHub.Request(_json, tv, request.TmdbId, tvdb, request.Seasons, requesterGuid, requesterName, CancellationToken.None, true, isAdminRequester).ConfigureAwait(false);
                 }
@@ -1456,7 +1459,7 @@ namespace Emby.Plugins.Discover
                 DiscoverDiagnostics.Add("log.api.fout_aanvraag_webpagina", ex.Message);
                 DiscoverDiagnostics.CountRequest(false);
                 // HTTP-fouten van Radarr/Sonarr/Seerr bevatten de antwoordtekst; die blijft in het logboek.
-                res.Message = ex is System.Net.Http.HttpRequestException ? DiscoverLanguage.T("api.upstream_failed", ex.Message) : ex.Message;
+                res.Message = ex is System.Net.Http.HttpRequestException ? DiscoverLanguage.T("api.upstream_failed", ex.Message) : DiscoverLanguage.T("api.unexpected_error");
             }
             finally
             {
@@ -1521,7 +1524,7 @@ namespace Emby.Plugins.Discover
             {
                 _logger.Error("Discover: removal failed: {0}", ex.Message);
                 DiscoverDiagnostics.Add("log.api.fout_verwijderen", ex.Message);
-                res.Message = ex is System.Net.Http.HttpRequestException ? DiscoverLanguage.T("api.upstream_failed", ex.Message) : ex.Message;
+                res.Message = ex is System.Net.Http.HttpRequestException ? DiscoverLanguage.T("api.upstream_failed", ex.Message) : DiscoverLanguage.T("api.unexpected_error");
             }
             return res;
         }

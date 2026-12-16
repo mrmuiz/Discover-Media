@@ -657,7 +657,8 @@ namespace Emby.Plugins.Discover
                     var lookupText = await Send(HttpMethod.Get, cfg.SonarrUrl, cfg.SonarrApiKey,
                         "/api/v3/series/lookup?term=tvdb%3A" + tvdbId, null, ct).ConfigureAwait(false);
                     var lookup = _json.DeserializeFromString<List<SonarrSeriesDto>>(lookupText);
-                    var found = lookup == null ? null : lookup.FirstOrDefault(x => x.tvdbId == tvdbId) ?? lookup.FirstOrDefault();
+                    // Alleen het resultaat met precies dit TVDB-id; anders zou een andere serie z'n seizoenen leveren.
+                    var found = lookup == null ? null : lookup.FirstOrDefault(x => x.tvdbId == tvdbId);
                     if (found != null && found.seasons != null)
                         foreach (var sn in found.seasons) { all.Add(sn.seasonNumber); sonarrKnows.Add(sn.seasonNumber); }
                 }
