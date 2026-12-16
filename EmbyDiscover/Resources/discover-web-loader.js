@@ -38,7 +38,7 @@
         if (!a) { return Promise.resolve(null); }
         var key = serverKey(a);
         // Een antwoord zonder id's (bv. een mislukte aanroep) maar kort bewaren, zodat de redirect niet uren uitblijft.
-        if (info && info.key === key && (info.ids.length || Date.now() - info.at < 5000)) { return Promise.resolve(info); }
+        if (info && info.key === key && (info.ids.length || Date.now() - info.at < 30000)) { return Promise.resolve(info); }
         if (infoLoading && infoLoading.key === key) { return infoLoading.p; }
         var uid = a.getCurrentUserId();
         var safe = function (p) { return Promise.resolve(p).catch(function () { return null; }); };

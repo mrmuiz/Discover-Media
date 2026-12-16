@@ -179,7 +179,10 @@ define(['emby-input', 'emby-button', 'emby-select', 'emby-checkbox'], function (
             ov.addEventListener('click', function (e) { if (e.target === ov) { done(false); } });
             document.body.appendChild(ov);
             var yes = ov.querySelector('.dcConfirmYes');
-            if (yes.focus) { try { yes.focus(); } catch (e) { } }
+            // Standaard op Nee: bij een handeling die iets vervangt of herstart, moet een losse Enter niet bevestigen.
+            var no = ov.querySelector('.dcConfirmNo');
+            var first = no || yes;
+            if (first.focus) { try { first.focus(); } catch (e) { } }
         });
     }
 
@@ -789,8 +792,11 @@ var FLAGS = {
     // Volledige URL met schema, zoals de server die verwacht.
     function urlValue(view, id) {
         var v = el(view, id).value.trim().replace(/\/+$/, '');
-        if (!v) { return ''; }
-        return typedScheme(v) ? v : effectiveScheme(view, id) + '://' + v;
+        var rest = v.replace(/^https?:\/\//i, '');
+        if (!rest) { return ''; }
+        // Een getypt schema wint, en de keuzelijst volgt het zodat wat je ziet ook is wat er opgeslagen wordt.
+        if (typedScheme(v)) { schemeSelect(view, id).value = typedScheme(v); }
+        return (typedScheme(v) || schemeSelect(view, id).value) + '://' + rest;
     }
     // Splitst een opgeslagen URL in keuzelijst (schema) en veld (rest). Zonder schema: http, zoals voorheen.
     function setUrlValue(view, id, stored) {
@@ -824,7 +830,12 @@ var FLAGS = {
             warn.textContent = t('cfg.warn_http_secret');
             input.parentNode.insertBefore(sel, input);
             input.parentNode.appendChild(warn);
-            sel.addEventListener('change', function () { updateSchemeWarn(view, id); });
+            // Een nieuwe keuze in de lijst telt: een eerder getypt schema in het veld vervalt.
+            sel.addEventListener('change', function () {
+                var inp = el(view, id);
+                inp.value = inp.value.trim().replace(/^https?:\/\//i, '');
+                updateSchemeWarn(view, id);
+            });
             input.addEventListener('input', function () { updateSchemeWarn(view, id); });
             (URL_SECRETS[id] || []).forEach(function (k) {
                 var f = el(view, k);
@@ -863,7 +874,7 @@ var FLAGS = {
         select.value = String(selected);
         // Opgeslagen waarde bestaat niet meer (profiel of rootmap verwijderd): tonen als 'niet gevonden' in plaats
         // van stil de eerste optie te kiezen; anders schrijft opslaan die vervanging weg.
-        if (selected != null && String(selected) !== '' && select.value !== String(selected)) {
+        if (selected != null && String(selected) !== '' && String(selected) !== '0' && select.value !== String(selected)) {
             var missing = document.createElement('option');
             missing.value = String(selected);
             missing.textContent = t('cfg.saved_value_missing', String(selected));
@@ -1369,7 +1380,7 @@ var FLAGS = {
     // geen lege velden over opgeslagen sleutels heen geschreven worden.
     function loadSafely(view, state) {
         state.loadComplete = false;
-        try { load(view, state); state.loadComplete = true; }
+        try { load(view, state); }
         catch (err) { console.error('Discover: instellingen laden mislukt', err); }
     }
 
@@ -1377,7 +1388,7 @@ var FLAGS = {
         setTimeout(function () { fixCheckboxes(view); }, 300);
         paintPlainSelects(view);
         // Nooit niet-opgeslagen invoer overschrijven
-        if (state.dirty) { return; }
+        if (state.dirty) { state.loadComplete = true; return; }
         showLoading();
         ApiClient.getPluginConfiguration(pluginId).then(function (c) {
             if (c.DiagnosticsDefaultApplied) { return c; }
@@ -1495,6 +1506,7 @@ var FLAGS = {
             if (c.SonarrUrl && c.SonarrApiKey) { testConnection(view, 'Sonarr', state); }
             if (c.RequestService === 'seerr' && c.SeerrUrl && c.SeerrApiKey) { testSeerr(view); }
             if (c.RequestService === 'ombi' && c.OmbiUrl && c.OmbiApiKey) { testOmbi(view); }
+            state.loadComplete = true;
             hideLoading();
         }, function (err) {
             console.error('Discover: config laden mislukt', err);

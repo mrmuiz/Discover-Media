@@ -836,7 +836,8 @@ namespace Emby.Plugins.Discover
         {
             if (ex is System.Net.Http.HttpRequestException)
             {
-                var m = System.Text.RegularExpressions.Regex.Match(ex.Message ?? "", @"\b([1-5]\d\d)\b");
+                // .NET meldt de status als: "Response status code does not indicate success: 429 (...)". Een poort (443) telt niet.
+                var m = System.Text.RegularExpressions.Regex.Match(ex.Message ?? "", @"status code does not indicate success: (\d{3})");
                 if (!m.Success) return true;
                 int code = int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
                 return code == 429 || code >= 500;
@@ -1477,7 +1478,7 @@ namespace Emby.Plugins.Discover
                 DiscoverDiagnostics.Add("log.api.fout_aanvraag_webpagina", ex.Message);
                 DiscoverDiagnostics.CountRequest(false);
                 // HTTP-fouten van Radarr/Sonarr/Seerr bevatten de antwoordtekst; die blijft in het logboek.
-                res.Message = ex is System.Net.Http.HttpRequestException ? DiscoverLanguage.T("api.upstream_failed", ex.Message) : DiscoverLanguage.T("api.unexpected_error");
+                res.Message = ex is System.Net.Http.HttpRequestException ? DiscoverLanguage.T("api.upstream_failed", ex.Message) : ex is InvalidOperationException ? ex.Message : DiscoverLanguage.T("api.unexpected_error");
             }
             finally
             {
@@ -1542,7 +1543,7 @@ namespace Emby.Plugins.Discover
             {
                 _logger.Error("Discover: removal failed: {0}", ex.Message);
                 DiscoverDiagnostics.Add("log.api.fout_verwijderen", ex.Message);
-                res.Message = ex is System.Net.Http.HttpRequestException ? DiscoverLanguage.T("api.upstream_failed", ex.Message) : DiscoverLanguage.T("api.unexpected_error");
+                res.Message = ex is System.Net.Http.HttpRequestException ? DiscoverLanguage.T("api.upstream_failed", ex.Message) : ex is InvalidOperationException ? ex.Message : DiscoverLanguage.T("api.unexpected_error");
             }
             return res;
         }

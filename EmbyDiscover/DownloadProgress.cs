@@ -755,19 +755,15 @@ namespace Emby.Plugins.Discover
             var res = new AdminRequestsDto { Limit = cfg.RequestLimit, LimitDays = cfg.RequestLimitDays };
             var all = RequestStore.All(_json);
             Dictionary<int, bool> ms = new Dictionary<int, bool>(), ts = new Dictionary<int, bool>();
-            bool statesOk = true;
-            try
-            {
-                if (all.Any(r => r.Type == "movie")) ms = await _arr.GetMovieStates(CancellationToken.None).ConfigureAwait(false);
-                if (all.Any(r => r.Type == "tv")) ts = await _arr.GetSeriesStates(CancellationToken.None).ConfigureAwait(false);
-            }
-            catch (Exception ex) { statesOk = false; DiscoverDiagnostics.Add("log.queue.fout_status_voor_aanvragenoverzicht", ex.Message); }
+            bool msOk = true, tsOk = true;
+            if (all.Any(r => r.Type == "movie")) { try { ms = await _arr.GetMovieStates(CancellationToken.None).ConfigureAwait(false); } catch (Exception ex) { msOk = false; DiscoverDiagnostics.Add("log.queue.fout_status_voor_aanvragenoverzicht", ex.Message); } }
+            if (all.Any(r => r.Type == "tv")) { try { ts = await _arr.GetSeriesStates(CancellationToken.None).ConfigureAwait(false); } catch (Exception ex) { tsOk = false; DiscoverDiagnostics.Add("log.queue.fout_status_voor_aanvragenoverzicht", ex.Message); } }
             foreach (var r in all)
             {
                 var states = r.Type == "tv" ? ts : ms;
                 bool hasFiles = false;
                 // 3 = onbekend (Radarr/Sonarr niet bereikbaar), niet "verwijderd".
-                int status = !statesOk ? 3 : states.TryGetValue(r.TmdbId, out hasFiles) ? (hasFiles ? 2 : 1) : 0;
+                int status = !(r.Type == "tv" ? tsOk : msOk) ? 3 : states.TryGetValue(r.TmdbId, out hasFiles) ? (hasFiles ? 2 : 1) : 0;
                 res.Items.Add(new AdminRequestDto
                 {
                     UserId = r.UserId, Type = r.Type, TmdbId = r.TmdbId, Title = r.Title, Year = r.Year,
@@ -792,13 +788,9 @@ namespace Emby.Plugins.Discover
             if (mine.Count == 0) return row;
 
             Dictionary<int, bool> ms = new Dictionary<int, bool>(), ts = new Dictionary<int, bool>();
-            bool statesOk = true;
-            try
-            {
-                if (mine.Any(r => r.Type == "movie")) ms = await _arr.GetMovieStates(CancellationToken.None).ConfigureAwait(false);
-                if (mine.Any(r => r.Type == "tv")) ts = await _arr.GetSeriesStates(CancellationToken.None).ConfigureAwait(false);
-            }
-            catch (Exception ex) { statesOk = false; DiscoverDiagnostics.Add("log.queue.fout_status_voor_mijn_aanvragen", ex.Message); }
+            bool msOk = true, tsOk = true;
+            if (mine.Any(r => r.Type == "movie")) { try { ms = await _arr.GetMovieStates(CancellationToken.None).ConfigureAwait(false); } catch (Exception ex) { msOk = false; DiscoverDiagnostics.Add("log.queue.fout_status_voor_mijn_aanvragen", ex.Message); } }
+            if (mine.Any(r => r.Type == "tv")) { try { ts = await _arr.GetSeriesStates(CancellationToken.None).ConfigureAwait(false); } catch (Exception ex) { tsOk = false; DiscoverDiagnostics.Add("log.queue.fout_status_voor_mijn_aanvragen", ex.Message); } }
 
             foreach (var r in mine)
             {
@@ -806,7 +798,7 @@ namespace Emby.Plugins.Discover
                 bool hasFiles = false;
                 // Niet meer in Radarr/Sonarr (geannuleerd of verwijderd): niet meer tonen.
                 // Bij een storing weten we het niet: dan alles tonen in plaats van alles te verbergen.
-                if (statesOk && !states.TryGetValue(r.TmdbId, out hasFiles)) continue;
+                if ((r.Type == "tv" ? tsOk : msOk) && !states.TryGetValue(r.TmdbId, out hasFiles)) continue;
                 DateTime added;
                 if (hasFiles && DateTime.TryParse(r.Added, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out added) &&
                     DateTime.UtcNow - added.ToUniversalTime() > KeepAvailable) continue;

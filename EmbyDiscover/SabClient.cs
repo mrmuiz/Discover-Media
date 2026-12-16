@@ -277,6 +277,14 @@ namespace Emby.Plugins.Discover
             if (!string.IsNullOrEmpty(item.Id) && !snap.ById.ContainsKey(item.Id)) snap.ById[item.Id] = item;
         }
 
+        // Hoort bij elkaar als de ene naam met de andere begint, gevolgd door een scheidingsteken of het einde
+        // (bv. "S01E01.720p" en "S01E01.720p.WEB..."). Een losse deelstring midden in een naam telt niet.
+        private static bool SameRelease(string a, string b)
+        {
+            return a.StartsWith(b, StringComparison.Ordinal)
+                && (a.Length == b.Length || ".-_ ".IndexOf(a[b.Length]) >= 0);
+        }
+
         private static SabItem Find(SabSnapshot s, string downloadId, string release)
         {
             SabItem item;
@@ -290,8 +298,7 @@ namespace Emby.Plugins.Discover
                 if (m == n) return it;
                 // Alleen een echte voorvoegsel-match (bv. de bestandsnaam met extra tags), geen losse deelstring
                 // die een andere release kan zijn ("S01E01.720p" in "S01E01.720p.WEB...").
-                if (n.Length >= 15 && m.Length >= 15 && Math.Abs(m.Length - n.Length) <= 4 &&
-                    (m.StartsWith(n, StringComparison.Ordinal) || n.StartsWith(m, StringComparison.Ordinal))) return it;
+                if (n.Length >= 15 && m.Length >= 15 && (SameRelease(m, n) || SameRelease(n, m))) return it;
             }
             return null;
         }

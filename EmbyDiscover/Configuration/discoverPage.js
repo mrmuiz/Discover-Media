@@ -2207,6 +2207,7 @@ function dcBottomBarOffset(self) {
             loadExtras();
             scheduleQueue(0);
             api("GET", "Discover/Home", { Lang: viewerLang() }).then(function(r) {
+                r = r || {};
                 if (r && r.Strings) { STR = r.Strings; }
                 var culture = String(r && r.LanguageAuto && document.documentElement.lang || r && r.Language || "").toLowerCase();
                 uiLanguage = uiCode(culture);
@@ -5153,7 +5154,8 @@ function dcBottomBarOffset(self) {
             clearTimeout(queueTimer);
             queueTimer = null;
             clearTimeout(searchTimer);
-            searchTimer = null
+            searchTimer = null;
+            searchSeq++
         })
     }
 });

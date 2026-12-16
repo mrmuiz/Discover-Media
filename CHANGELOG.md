@@ -1,3 +1,13 @@
+## Version 1.4.2.32
+
+Stable release with fixes from the review of 1.4.2.31.
+
+- **Error messages:** specific messages again (for example "account not linked") instead of the generic text; only unexpected errors are generic.
+- **Settings:** saving stays blocked until the settings have really loaded; an unselected profile no longer shows a bogus "not found" entry; a typed http:// or https:// and the scheme list always agree; an empty address is not saved.
+- **Dialogs:** the default focus of confirmation dialogs is "No".
+- **Downloads:** the Radarr/Sonarr status "unknown" applies per type; release matching on prefix plus separator; a port number is no longer read as an HTTP status.
+- **Smaller fixes:** a missing home response no longer breaks the page; a search still running when leaving the page is ignored; the loader retries an empty result after 30 seconds.
+
 ## Version 1.4.2.31
 
 Stable release. Collects everything from the 1.4.2.26 to 1.4.2.30 betas, plus the last review fixes.
