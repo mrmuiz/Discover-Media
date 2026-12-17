@@ -1477,7 +1477,7 @@ namespace Emby.Plugins.Discover
                 _logger.Error("Discover: request failed: {0}", ex.Message);
                 DiscoverDiagnostics.Add("log.api.fout_aanvraag_webpagina", ex.Message);
                 DiscoverDiagnostics.CountRequest(false);
-                // HTTP-fouten van Radarr/Sonarr/Seerr bevatten de antwoordtekst; die blijft in het logboek.
+                // HTTP-fouten van Radarr/Sonarr/Seerr bevatten de antwoordtekst; die wordt bewust aan de gebruiker getoond.
                 res.Message = ex is System.Net.Http.HttpRequestException ? DiscoverLanguage.T("api.upstream_failed", ex.Message) : ex is InvalidOperationException ? ex.Message : DiscoverLanguage.T("api.unexpected_error");
             }
             finally

@@ -37,6 +37,7 @@ namespace Emby.Plugins.Discover
             if (Cache.TryGetValue(key, out hit) && DateTime.UtcNow - hit.Item1 < Keep) return hit.Item2;
 
             string url = null;
+            bool failed = false;
             try
             {
                 var path = await tmdb.GetTitleLogo(tv, tmdbId, ct).ConfigureAwait(false);
@@ -45,6 +46,7 @@ namespace Emby.Plugins.Discover
             catch (Exception ex)
             {
                 if (ex is OperationCanceledException) throw;
+                failed = true;
             }
 
             if (url == null)
@@ -56,12 +58,14 @@ namespace Emby.Plugins.Discover
                     catch (Exception ex)
                     {
                         if (ex is OperationCanceledException) throw;
+                        failed = true;
                         DiscoverDiagnostics.Add("log.logo.fanart_tv_logo_mislukt", (tv ? "t" : "m"), tmdbId, ex.Message);
                     }
                 }
             }
 
-            Cache[key] = Tuple.Create(DateTime.UtcNow, url);
+            // Na een fout niet cachen, zodat het later opnieuw geprobeerd wordt.
+            if (!failed) Cache[key] = Tuple.Create(DateTime.UtcNow, url);
             return url;
         }
 

@@ -1,3 +1,11 @@
+## Version 1.4.2.34 (beta)
+
+Beta with fixes from a full review of the plugin.
+
+- **Season trailers:** the request now resolves the series as a TV show, so a cache miss can no longer request an unrelated movie in Radarr.
+- **Requests file:** if the file cannot be read on load, it is never overwritten until Emby restarts.
+- **Caching:** Trakt/TMDB watchlist rows, title logos and next-episode lookups are not cached after a temporary error; TVmaze rate limits no longer count as "unknown show" for a week.
+
 ## Version 1.4.2.33 (beta)
 
 Beta with two small reliability fixes from the review of 1.4.2.32.

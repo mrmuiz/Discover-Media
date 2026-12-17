@@ -598,6 +598,7 @@
   "log.queue.aanvraag_onthouden_mislukt": "aanvraag onthouden mislukt: {0}",
   "log.queue.aanvragenlijst_lezen_mislukt": "aanvragenlijst lezen mislukt: {0}",
   "log.queue.aanvragenlijst_opslaan_mislukt": "aanvragenlijst opslaan mislukt: {0}",
+  "log.queue.aanvragenlijst_opslaan_geweigerd": "aanvragenlijst niet opgeslagen: het bestand kon bij het laden niet gelezen worden (overschrijven voorkomen)",
   "log.queue.fout_lezen": "FOUT {0} lezen: {1}",
   "log.queue.fout_recente_aanvragen_lezen": "FOUT recente aanvragen lezen: {0}",
   "log.queue.fout_refreshmonitoreddownloads": "FOUT {0} RefreshMonitoredDownloads: {1}",

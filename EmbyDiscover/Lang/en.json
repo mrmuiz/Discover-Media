@@ -598,6 +598,7 @@
   "log.queue.aanvraag_onthouden_mislukt": "remembering the request failed: {0}",
   "log.queue.aanvragenlijst_lezen_mislukt": "reading the request list failed: {0}",
   "log.queue.aanvragenlijst_opslaan_mislukt": "saving the request list failed: {0}",
+  "log.queue.aanvragenlijst_opslaan_geweigerd": "request list not saved: the file could not be read on load (prevented overwrite)",
   "log.queue.fout_lezen": "ERROR reading {0}: {1}",
   "log.queue.fout_recente_aanvragen_lezen": "ERROR reading recent requests: {0}",
   "log.queue.fout_refreshmonitoreddownloads": "ERROR {0} RefreshMonitoredDownloads: {1}",

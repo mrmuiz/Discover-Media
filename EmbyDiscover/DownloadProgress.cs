@@ -570,6 +570,8 @@ namespace Emby.Plugins.Discover
         private const int MaxPerUser = 50;
         private static readonly object Gate = new object();
         private static StoredRequestFile _data;
+        // Gezet als het bestand bij het laden niet gelezen kon worden: dan nooit overschrijven.
+        private static bool _loadFailed;
 
         private static string FilePath()
         {
@@ -587,7 +589,7 @@ namespace Emby.Plugins.Discover
                 if (File.Exists(path))
                     _data = json.DeserializeFromString<StoredRequestFile>(File.ReadAllText(path));
             }
-            catch (Exception ex) { DiscoverDiagnostics.Add("log.queue.aanvragenlijst_lezen_mislukt", ex.Message); }
+            catch (Exception ex) { _loadFailed = true; DiscoverDiagnostics.Add("log.queue.aanvragenlijst_lezen_mislukt", ex.Message); }
             if (_data == null) _data = new StoredRequestFile();
             if (_data.Requests == null) _data.Requests = new List<StoredRequest>();
             return _data;
@@ -595,6 +597,7 @@ namespace Emby.Plugins.Discover
 
         private static void Save(IJsonSerializer json)
         {
+            if (_loadFailed) { DiscoverDiagnostics.Add("log.queue.aanvragenlijst_opslaan_geweigerd"); return; }
             try
             {
                 var path = FilePath();

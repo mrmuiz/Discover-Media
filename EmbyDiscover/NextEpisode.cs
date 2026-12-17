@@ -104,7 +104,9 @@ namespace Emby.Plugins.Discover
             // TVmaze stuurt een redirect naar /shows/{id}; HttpClient volgt die vanzelf. 404 = onbekend.
             using (var resp = await Http.GetAsync("https://api.tvmaze.com/lookup/shows?" + query).ConfigureAwait(false))
             {
-                if (!resp.IsSuccessStatusCode) return 0;
+                if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) return 0;
+                // Andere fouten (429, 5xx) niet als "onbekend" cachen.
+                resp.EnsureSuccessStatusCode();
                 var text = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
                 var show = json.DeserializeFromString<TvmazeShowDto>(text);
                 return show != null ? show.id : 0;

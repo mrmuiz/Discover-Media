@@ -261,9 +261,9 @@ function dcBottomBarOffset(self) {
             return
         }
         var urls = [ApiClient.getUrl("web/ConfigurationPage", {
-            name: "discoverbuttonjs1446"
+            name: "discoverbuttonjs1447"
         }), ApiClient.getUrl("web/configurationpage", {
-            name: "discoverbuttonjs1446"
+            name: "discoverbuttonjs1447"
         }), ApiClient.getUrl("Plugins/Discover/Script")];
         var n = 0;
         (function next() {

@@ -5,7 +5,7 @@
     'use strict';
     // Versie op één plek. tools/check-jsversion.py bewaakt dat DC_VER gelijk is aan <Version> in de csproj,
     // zodat dit nummer (dat hieronder ook het herinjectie-slot is) nooit achterloopt op een release.
-    var DC_VER = '1.4.2.33';
+    var DC_VER = '1.4.2.34';
     var DC_DATE = '2026-12-16';
     if (window.__discoverRequestButtonVersion === DC_VER) { return; }
     if (window.__discoverRequestButton) {
@@ -792,7 +792,7 @@
                 var stSeries = parseInt(seasonTrailer[1], 10), stSeason = parseInt(seasonTrailer[2], 10);
                 return c.ajax({
                     type: 'GET',
-                    url: c.getUrl('Discover/Resolve', { Name: name, Year: 0, Overview: '', TmdbId: stSeries, Season: stSeason }),
+                    url: c.getUrl('Discover/Resolve', { Name: name, Year: 0, Overview: '', TmdbId: stSeries, Type: 'tv', Season: stSeason }),
                     dataType: 'json'
                 }).then(function (r) {
                     if (r && r.Found) { r.PresetSeason = stSeason; return r; }

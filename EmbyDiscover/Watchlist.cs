@@ -84,17 +84,18 @@ namespace Emby.Plugins.Discover
             if (rows == null)
             {
                 rows = new List<DiscoverRow>();
+                bool failed = false;
                 if (trakt)
                 {
                     try { var r = await TraktRow(cfg.TraktUser.Trim(), cfg.TraktClientId.Trim()).ConfigureAwait(false); if (r != null) rows.Add(r); }
-                    catch (Exception ex) { DiscoverDiagnostics.Add("log.watchlist.fout_trakt_watchlist", ex.Message); }
+                    catch (Exception ex) { failed = true; DiscoverDiagnostics.Add("log.watchlist.fout_trakt_watchlist", ex.Message); }
                 }
                 if (listId.Length > 0)
                 {
                     try { var r = await TmdbRow(listId).ConfigureAwait(false); if (r != null) rows.Add(r); }
-                    catch (Exception ex) { DiscoverDiagnostics.Add("log.watchlist.fout_tmdb_lijst", listId, ex.Message); }
+                    catch (Exception ex) { failed = true; DiscoverDiagnostics.Add("log.watchlist.fout_tmdb_lijst", listId, ex.Message); }
                 }
-                lock (CacheGate) { _cache = new KeyValuePair<string, KeyValuePair<DateTime, List<DiscoverRow>>>(key, new KeyValuePair<DateTime, List<DiscoverRow>>(DateTime.UtcNow, rows)); }
+                if (!failed) lock (CacheGate) { _cache = new KeyValuePair<string, KeyValuePair<DateTime, List<DiscoverRow>>>(key, new KeyValuePair<DateTime, List<DiscoverRow>>(DateTime.UtcNow, rows)); }
             }
 
             // Status (aangevraagd / beschikbaar) altijd vers.
