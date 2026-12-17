@@ -1,3 +1,12 @@
+## Version 1.4.2.35
+
+Stable release with the fixes from the beta series 1.4.2.33 and 1.4.2.34 (and their reviews).
+
+- **Seerr:** when Seerr is unreachable, the message says so instead of "account not linked".
+- **Requests file:** a failed save keeps the old file; if the file cannot be read on load, it is never overwritten until Emby restarts.
+- **Season trailers:** resolved as TV, so a cache miss can no longer request an unrelated movie in Radarr.
+- **Caching:** Trakt/TMDB watchlist rows, title logos and next-episode lookups are not cached after a temporary error; TVmaze rate limits no longer count as "unknown show" for a week.
+
 ## Version 1.4.2.34 (beta)
 
 Beta with fixes from a full review of the plugin.
