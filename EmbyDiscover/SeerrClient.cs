@@ -83,6 +83,7 @@ namespace Emby.Plugins.Discover
 
         private static List<SeerrMediaDto> _media;
         private static DateTime _mediaAt;
+        private static int _mediaGen;
         private static Dictionary<string, int> _users;
         private static DateTime _usersAt;
         // Wanneer het laatst het ophalen van de gebruikerslijst mislukte (om een storing te melden, niet 'niet gekoppeld').
@@ -106,7 +107,7 @@ namespace Emby.Plugins.Discover
             }
         }
 
-        internal static void Invalidate() { _media = null; }
+        internal static void Invalidate() { Interlocked.Increment(ref _mediaGen); _media = null; }
 
         // ---------- 4K: alleen als Seerr een aparte 4K-server heeft ----------
         private static bool _has4kMovie, _has4kTv;
@@ -209,6 +210,7 @@ namespace Emby.Plugins.Discover
             {
                 cached = _media;
                 if (cached != null && DateTime.UtcNow - _mediaAt < CacheTtl) return cached;
+                var gen = Volatile.Read(ref _mediaGen);
                 var all = new List<SeerrMediaDto>();
                 const int take = 500;
                 for (int page = 0; page < 200; page++)
@@ -219,8 +221,7 @@ namespace Emby.Plugins.Discover
                     all.AddRange(p.results.Where(m => m != null && m.tmdbId > 0));
                     if (p.results.Count < take || (p.pageInfo != null && p.pageInfo.pages <= page + 1)) break;
                 }
-                _media = all;
-                _mediaAt = DateTime.UtcNow;
+                if (gen == Volatile.Read(ref _mediaGen)) { _media = all; _mediaAt = DateTime.UtcNow; }
                 return all;
             }
             finally { _mediaLock.Release(); }

@@ -663,7 +663,7 @@ namespace Emby.Plugins.Discover
                 // storing van een minuut zes uur lang blijven hangen.
                 return await ExtraCache.Get(key, async () =>
                 {
-                    var x = await GetExtra(tv, id, ct).ConfigureAwait(false);
+                    var x = await GetExtra(tv, id, CancellationToken.None).ConfigureAwait(false); // gedeelde taak: niet aan één aanvrager hangen
                     if (x == null) { throw new InvalidOperationException(DiscoverLanguage.T("err.tmdb_extra")); }
                     return x;
                 }).ConfigureAwait(false);

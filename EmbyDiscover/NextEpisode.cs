@@ -78,6 +78,7 @@ namespace Emby.Plugins.Discover
             {
                 if (ex is OperationCanceledException) throw;
                 DiscoverDiagnostics.Add("log.next.tvmaze_volgende_aflevering_mislukt", tmdbId, ex.Message);
+                return null; // niet cachen: anders zes uur "geen volgende aflevering" na een storing
             }
             Next[tmdbId] = Tuple.Create(DateTime.UtcNow, code, when);
             Cap(Next, 2000, v => v.Item1);

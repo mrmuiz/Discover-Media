@@ -902,10 +902,9 @@ namespace Emby.Plugins.Discover
             catch (Exception ex)
             {
                 bool v5Missing = ex is HttpRequestException && ex.Message.StartsWith("404", StringComparison.Ordinal);
-                // Heeft v5 wel geantwoord (dus geen verbindingsfout) en is het geen "onbekend endpoint", dan is de schrijfactie
-                // al verwerkt of afgewezen. Dan niets opnieuw naar v3 sturen: dat zou een toevoeging of wijziging dubbel doen.
-                bool answered = ex is HttpRequestException && ex.Message.Length > 0 && char.IsDigit(ex.Message[0]);
-                if (!v5Missing && answered && method != HttpMethod.Get) throw;
+                // Een schrijfactie gaat alleen naar v3 als v5 een 404 gaf (onbekend endpoint). Bij elke andere fout kan de
+                // actie al verwerkt zijn; die dan opnieuw sturen zou een toevoeging of zoekopdracht dubbel doen.
+                if (!v5Missing && method != HttpMethod.Get) throw;
                 // Mislukt v5 maar lukt v3, dan kent deze Sonarr v5 niet; mislukt v3 ook, dan lag het niet aan de versie.
                 var result = await Send(method, cfg.SonarrUrl, cfg.SonarrApiKey, "/api/v3" + path, body, CancellationToken.None).ConfigureAwait(false);
                 // Alleen een 404 op v5 betekent dat deze Sonarr v5 niet kent; een tijdelijke fout onthouden we niet.

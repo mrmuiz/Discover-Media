@@ -1,3 +1,13 @@
+## Version 1.4.2.36
+
+Stable release with the fixes from the fifth review of the plugin.
+
+- **Removing requests:** users with the right to delete media can only remove their own requests, and only titles nobody else requested. Administrators can remove anything.
+- **Next episode:** a TVmaze or TMDB error is no longer cached as "no next episode" for six hours.
+- **Caching:** Seerr and Ombi lists fetched just before a new request no longer overwrite the cache with the old list.
+- **Sonarr v5:** a write is only retried on v3 after a 404 from v5, so a series or search is never sent twice.
+- **Smaller fixes:** a TMDB list without items no longer drops the whole watchlist row; a cancelled request no longer leaves missing cast and genres for others.
+
 ## Version 1.4.2.35
 
 Stable release with the fixes from the beta series 1.4.2.33 and 1.4.2.34 (and their reviews).

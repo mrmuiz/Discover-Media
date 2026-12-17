@@ -96,6 +96,7 @@ namespace Emby.Plugins.Discover
         private static DateTime _moviesAt;
         private static List<OmbiTvDto> _tv;
         private static DateTime _tvAt;
+        private static int _ombiGen;
 
         internal static bool Enabled
         {
@@ -115,7 +116,7 @@ namespace Emby.Plugins.Discover
             }
         }
 
-        internal static void Invalidate() { _movies = null; _tv = null; }
+        internal static void Invalidate() { Interlocked.Increment(ref _ombiGen); _movies = null; _tv = null; }
 
         /// <summary>De laatste aanvraag voor deze titel wacht in Ombi op goedkeuring door een beheerder.</summary>
         internal static bool WaitsForApproval(bool tv, int tmdbId)
@@ -198,11 +199,11 @@ namespace Emby.Plugins.Discover
             {
                 cached = _movies;
                 if (cached != null && DateTime.UtcNow - _moviesAt < CacheTtl) return cached;
+                var gen = Volatile.Read(ref _ombiGen);
                 var text = await GetOk(json, "/api/v1/Request/movie", ct).ConfigureAwait(false);
                 var list = (json.DeserializeFromString<List<OmbiMovieDto>>(text) ?? new List<OmbiMovieDto>())
                     .Where(m => m != null && m.theMovieDbId > 0).ToList();
-                _movies = list;
-                _moviesAt = DateTime.UtcNow;
+                if (gen == Volatile.Read(ref _ombiGen)) { _movies = list; _moviesAt = DateTime.UtcNow; }
                 return list;
             }
             finally { _movieLock.Release(); }
@@ -217,11 +218,11 @@ namespace Emby.Plugins.Discover
             {
                 cached = _tv;
                 if (cached != null && DateTime.UtcNow - _tvAt < CacheTtl) return cached;
+                var gen = Volatile.Read(ref _ombiGen);
                 var text = await GetOk(json, "/api/v1/Request/tv", ct).ConfigureAwait(false);
                 var list = (json.DeserializeFromString<List<OmbiTvDto>>(text) ?? new List<OmbiTvDto>())
                     .Where(t => t != null && t.externalProviderId > 0).ToList();
-                _tv = list;
-                _tvAt = DateTime.UtcNow;
+                if (gen == Volatile.Read(ref _ombiGen)) { _tv = list; _tvAt = DateTime.UtcNow; }
                 return list;
             }
             finally { _tvLock.Release(); }

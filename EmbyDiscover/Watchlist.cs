@@ -185,7 +185,7 @@ namespace Emby.Plugins.Discover
             var page = await _tmdb.GetList(listId, CancellationToken.None).ConfigureAwait(false);
             if (page == null) return null;
             var row = new DiscoverRow { Key = "watch_tmdb", Title = string.IsNullOrWhiteSpace(page.name) ? DiscoverLanguage.T("watchlist.tmdb_list") : page.name };
-            foreach (var i in page.items)
+            foreach (var i in page.items ?? new List<TmdbItem>())
             {
                 if (i == null || i.adult) continue;
                 bool tv = string.Equals(i.media_type, "tv", StringComparison.OrdinalIgnoreCase);

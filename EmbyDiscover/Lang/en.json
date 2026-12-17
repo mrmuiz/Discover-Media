@@ -28,6 +28,7 @@
   "api.upcoming_series": "Upcoming Series",
   "api.was_no_longer_in": "Was no longer in ",
   "api.you_are_not_allowed_to_delete": "You are not allowed to delete.",
+  "api.delete_only_own_requests": "You can only remove your own requests. Titles someone else also requested can only be removed by an administrator.",
   "arr.no_quality_profile_found": "No quality profile found.",
   "arr.no_root_folder_found": "No root folder found.",
   "arr.radarr_is_not_configured": "Radarr is not configured.",

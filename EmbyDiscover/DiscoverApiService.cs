@@ -1142,6 +1142,7 @@ namespace Emby.Plugins.Discover
                 var detailTask = _tmdb.GetTvDetail(request.TmdbId, CancellationToken.None);
                 var extraTask = _tmdb.GetExtraCached(true, request.TmdbId, CancellationToken.None);
                 var providerTask = _tmdb.GetTvWatchProviders(request.TmdbId, CancellationToken.None);
+                _ = providerTask.ContinueWith(t => { var _unused = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
                 await Task.WhenAll(detailTask, extraTask).ConfigureAwait(false);
                 var detail = await detailTask.ConfigureAwait(false);
                 var extra = await extraTask.ConfigureAwait(false);
@@ -1518,15 +1519,30 @@ namespace Emby.Plugins.Discover
             if (invalid != null) { res.Message = invalid; return res; }
             try
             {
-                // Alleen beheerders of gebruikers die in Emby media mogen verwijderen.
+                // Beheerders mogen alles. Gebruikers met het recht om media te verwijderen alleen hun eigen aanvraag,
+                // en alleen als niemand anders die titel ook heeft aangevraagd.
                 var authInfo = _auth.GetAuthorizationInfo(Request);
-                var policy = authInfo != null && authInfo.User != null ? authInfo.User.Policy : null;
+                var user = authInfo != null ? authInfo.User : null;
+                var policy = user != null ? user.Policy : null;
+                bool tv = string.Equals(request.Type, "tv", StringComparison.OrdinalIgnoreCase);
                 if (policy == null || !(policy.IsAdministrator || policy.EnableContentDeletion))
                 {
                     res.Message = DiscoverLanguage.T("api.you_are_not_allowed_to_delete");
                     return res;
                 }
-                bool tv = string.Equals(request.Type, "tv", StringComparison.OrdinalIgnoreCase);
+                if (!policy.IsAdministrator)
+                {
+                    var uid = RequestAccess.Normalize(user.Id);
+                    var type = tv ? "tv" : "movie";
+                    var all = RequestStore.All(_json);
+                    bool mine = all.Any(r => r.UserId == uid && r.Type == type && r.TmdbId == request.TmdbId);
+                    bool others = all.Any(r => r.UserId != uid && r.Type == type && r.TmdbId == request.TmdbId);
+                    if (!mine || others)
+                    {
+                        res.Message = DiscoverLanguage.T("api.delete_only_own_requests");
+                        return res;
+                    }
+                }
                 bool removed = tv
                     ? await _arr.RemoveSeries(request.TmdbId, request.DeleteFiles, CancellationToken.None).ConfigureAwait(false)
                     : await _arr.RemoveMovie(request.TmdbId, request.DeleteFiles, CancellationToken.None).ConfigureAwait(false);

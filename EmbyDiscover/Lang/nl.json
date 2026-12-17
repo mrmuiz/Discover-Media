@@ -28,6 +28,7 @@
   "api.upcoming_series": "Aankomende series",
   "api.was_no_longer_in": "Stond niet meer in ",
   "api.you_are_not_allowed_to_delete": "Je hebt geen toestemming om te verwijderen.",
+  "api.delete_only_own_requests": "Je kunt alleen je eigen aanvragen verwijderen. Titels die iemand anders ook heeft aangevraagd, kan alleen een beheerder verwijderen.",
   "arr.no_quality_profile_found": "Geen quality profile gevonden.",
   "arr.no_root_folder_found": "Geen root folder gevonden.",
   "arr.radarr_is_not_configured": "Radarr is niet ingesteld.",
