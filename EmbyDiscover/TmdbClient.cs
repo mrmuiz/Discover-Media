@@ -428,7 +428,7 @@ namespace Emby.Plugins.Discover
             try { return cache ? await GetMergedCached(path, extra, ct).ConfigureAwait(false) : await GetMerged(path, extra, ct).ConfigureAwait(false); }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;   // time-out van HttpClient is geen annulering
                 DiscoverDiagnostics.Add("log.tmdb.tmdb_extra_pagina_mislukt", path, ex.Message);
                 return new TmdbPage { results = new List<TmdbItem>() };
             }

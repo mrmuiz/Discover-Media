@@ -2930,7 +2930,10 @@ function dcBottomBarOffset(self) {
                         b.click()
                     }
                 }, function() {
-                    seasonCache[cur.TmdbId] = []
+                    // Bij een fout niets cachen: een lege lijst zou bij de volgende klik de hele serie laten aanvragen.
+                    if (current === cur) {
+                        showToast(t('ui.request_failed'), true)
+                    }
                 });
                 return
             }

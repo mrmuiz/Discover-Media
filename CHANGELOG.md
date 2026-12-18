@@ -1,3 +1,12 @@
+## Version 1.4.2.37 (beta)
+
+Beta with fixes from the sixth review of the plugin (first round).
+
+- **Removing requests:** only an administrator can delete files from disk. A user with the right to delete media can still remove their own request, but never the files, even if the client asks for it. A title that was already in Radarr/Sonarr when someone pressed Request no longer creates a request record for that user.
+- **Seasons:** if loading the season list fails, nothing is cached any more and an error is shown. Before, the next click on Request or 4K requested the whole series.
+- **Download queue:** an HTTP time-out of one source (SABnzbd, NZBGet, qBittorrent, Transmission, Radarr, Sonarr, TMDB extra page) is no longer treated as a cancelled request, so one slow source no longer empties the whole queue.
+- **Web loader:** a failed first load of the channel info is retried after 30 seconds instead of keeping the Discover tile dead for the whole page session.
+
 ## Version 1.4.2.36
 
 Stable release with the fixes from the fifth review of the plugin.

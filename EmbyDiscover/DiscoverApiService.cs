@@ -1456,7 +1456,10 @@ namespace Emby.Plugins.Discover
 
                 res.Success = true;
                 res.Status = 1;
-                RequestAccess.StoreAndRelease(ref reservationKey, () => RequestStore.Add(_json, requesterId, tv, requested, request.TmdbId));
+                // Alleen een echte aanvraag onthouden. Stond de titel al in Radarr/Sonarr (added == false), dan
+                // is er niets aangevraagd en mag er ook geen eigen record komen: dat record geeft anders het recht
+                // om die titel later te verwijderen.
+                RequestAccess.StoreAndRelease(ref reservationKey, () => { if (added) RequestStore.Add(_json, requesterId, tv, requested, request.TmdbId); });
                 DownloadQueue.Invalidate();
                 string seasonNote = "";
                 if (tv && request.Seasons != null && request.Seasons.Length > 0)
@@ -1543,9 +1546,12 @@ namespace Emby.Plugins.Discover
                         return res;
                     }
                 }
+                // Bestanden van de schijf wissen mag alleen een beheerder; een gewone gebruiker met verwijderrecht
+                // haalt hooguit zijn eigen aanvraag weg.
+                bool deleteFiles = request.DeleteFiles && policy.IsAdministrator;
                 bool removed = tv
-                    ? await _arr.RemoveSeries(request.TmdbId, request.DeleteFiles, CancellationToken.None).ConfigureAwait(false)
-                    : await _arr.RemoveMovie(request.TmdbId, request.DeleteFiles, CancellationToken.None).ConfigureAwait(false);
+                    ? await _arr.RemoveSeries(request.TmdbId, deleteFiles, CancellationToken.None).ConfigureAwait(false)
+                    : await _arr.RemoveMovie(request.TmdbId, deleteFiles, CancellationToken.None).ConfigureAwait(false);
 
                 res.Success = true;
                 res.Status = 0;

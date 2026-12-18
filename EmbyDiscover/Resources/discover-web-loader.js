@@ -69,7 +69,9 @@
             KNOWN_UI.forEach(function (n) { if (ui.indexOf(n) === -1) { ui.push(n); } });
             KNOWN_BTN.forEach(function (n) { if (btn.indexOf(n) === -1) { btn.push(n); } });
             info = { key: key, ids: ids, uiPage: ui[0], buttonPages: btn, at: Date.now() };
-            
+            // Afgerond: de lopende belofte niet bewaren, anders blijft een resultaat zonder id's (mislukte
+            // aanroep) na de 30 seconden hergebruikt worden en kan er nooit een nieuwe poging komen.
+            infoLoading = null;
             return info;
         }, function () { infoLoading = null; return null; });
         infoLoading = { key: key, p: p };

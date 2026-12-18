@@ -166,7 +166,7 @@ namespace Emby.Plugins.Discover
                         try { MergeArr(seerrParts, await ArrParts(json, ct).ConfigureAwait(false)); }
                         catch (Exception ex)
                         {
-                            if (ex is OperationCanceledException) throw;
+                            if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                             DiscoverDiagnostics.Add("log.queue.fout_wachtrij_radarr_sonarr_naast_seerr", ex.Message);
                         }
                     }
@@ -346,7 +346,7 @@ namespace Emby.Plugins.Discover
                 }
                 catch (Exception ex)
                 {
-                    if (ex is OperationCanceledException) throw;
+                    if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;   // time-out van HttpClient is geen annulering
                     DiscoverDiagnostics.Add("log.queue.fout_lezen", f.Item1, ex.Message);
                 }
             }
@@ -365,7 +365,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;   // time-out van HttpClient is geen annulering
                 DiscoverDiagnostics.Add("log.queue.fout_wachtrij_lezen", (sonarr ? "Sonarr" : "Radarr"), ex.Message);
                 return new List<ArrQueueFullItemDto>();
             }
