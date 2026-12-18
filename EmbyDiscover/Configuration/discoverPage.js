@@ -378,6 +378,7 @@ function dcBottomBarOffset(self) {
         var searchTimer = null;
         var personSeq = 0; // zo negeren we antwoorden van een persoon die al vervangen is
         var searchSeq = 0; // idem voor zoekopdrachten
+        var homeSeq = 0; // idem voor het laden van Home
         var loaded = false;
         var isAdmin = false;
         var radarrSet = false,
@@ -1691,10 +1692,14 @@ function dcBottomBarOffset(self) {
             if (personPrev && person) {
                 var prev = personPrev;
                 personPrev = null;
+                searchSeq++;
                 content.innerHTML = "";
                 content.appendChild(prev.frag);
                 browse = prev.browse;
                 homeShown = prev.homeShown;
+                // Terwijl de persoonspagina open was, zijn Mijn aanvragen en de extra rijen overgeslagen: nu bijwerken.
+                renderMine();
+                renderExtras();
                 try {
                     scrollBox().scrollTop = prev.top
                 } catch (ignored) {}
@@ -1727,6 +1732,7 @@ function dcBottomBarOffset(self) {
                 input.value = ""
             }
             clearTimeout(searchTimer);
+            searchSeq++;
             loadHome();
             try {
                 scrollBox().scrollTop = 0
@@ -2166,6 +2172,12 @@ function dcBottomBarOffset(self) {
                 Key: rowKey,
                 Page: st.nextPage
             }).then(function(r) {
+                // De rij kan intussen vervangen zijn (andere pagina, nieuwe Home): dan niets meer aan deze rij of zijn
+                // status veranderen; de volgende scroll vraagt dezelfde pagina gewoon opnieuw.
+                if (rowState[rowKey] !== st || !document.documentElement.contains(el)) {
+                    st.loading = false;
+                    return
+                }
                 var list = r && r.Items || [];
                 if (!list.length) {
                     // Tijdelijke fout: niet als einde van de rij markeren; de volgende scroll probeert dezelfde pagina opnieuw.
@@ -2200,6 +2212,9 @@ function dcBottomBarOffset(self) {
         }
 
         function loadHome() {
+            // Een nog lopende zoekopdracht of oudere Home-aanvraag mag deze pagina niet meer overschrijven.
+            var hseq = ++homeSeq;
+            searchSeq++;
             browse = null;
             homeShown = false;
             content.innerHTML = skeletonHtml(3);
@@ -2207,6 +2222,7 @@ function dcBottomBarOffset(self) {
             loadExtras();
             scheduleQueue(0);
             api("GET", "Discover/Home", { Lang: viewerLang() }).then(function(r) {
+                if (hseq !== homeSeq) { return }
                 r = r || {};
                 if (r && r.Strings) { STR = r.Strings; }
                 var culture = String(r && r.LanguageAuto && document.documentElement.lang || r && r.Language || "").toLowerCase();
@@ -2233,12 +2249,14 @@ function dcBottomBarOffset(self) {
                     focusFirstItem()
                 }
             }, function() {
+                if (hseq !== homeSeq) { return }
                 content.innerHTML = '<div class="dcMsg">' + t('ui.loading_failed_check_that_the_plugin_is') + "</div>"
             })
         }
 
         function doSearch(q) {
             var seq = ++searchSeq;
+            homeSeq++;
             browse = null;
             homeShown = false;
             content.innerHTML = '<div class="dcRowTitle">' + t('ui.searching') + '</div><div class="dcSkelRow">' + skelCards(8) + "</div>";
@@ -3450,7 +3468,10 @@ function dcBottomBarOffset(self) {
             view.classList.add("dcTvPage")
         }
 
+        var openSeq = 0; // antwoorden van een eerder aangeklikte titel negeren als er al een andere is aangeklikt
+
         function openItem(i) {
+            var oseq = ++openSeq;
             if (isTvClient) {
                 try {
                     openModal(i)
@@ -3470,6 +3491,9 @@ function dcBottomBarOffset(self) {
                 return
             }
             findLibraryItem(i).then(function(libId) {
+                if (oseq !== openSeq) {
+                    return
+                }
                 if (libId && (i.Type === "tv" || isAdmin)) {
                     openModalWithEmbyLink(i, libId);
                     return
@@ -3478,7 +3502,7 @@ function dcBottomBarOffset(self) {
                     goToEmbyItem(libId);
                     return
                 }
-                openChannelItem(i)
+                openChannelItem(i, oseq)
             })
         }
 
@@ -3490,8 +3514,11 @@ function dcBottomBarOffset(self) {
             addEmbyLink()
         }
 
-        function openChannelItem(i) {
+        function openChannelItem(i, oseq) {
             buildEmbyMap().then(function(map) {
+                if (oseq !== undefined && oseq !== openSeq) {
+                    return
+                }
                 var id = lookup(map, i);
                 if (id && (i.Type === "tv" || isAdmin)) {
                     openModalWithEmbyLink(i, id);
@@ -3503,6 +3530,9 @@ function dcBottomBarOffset(self) {
                 }
                 openModal(i)
             }, function() {
+                if (oseq !== undefined && oseq !== openSeq) {
+                    return
+                }
                 openModal(i)
             })
         }

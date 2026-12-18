@@ -1,3 +1,19 @@
+## Version 1.4.2.38 (beta)
+
+Beta with the rest of the fixes from the sixth review of the plugin (second and third round).
+
+- **Ratings (OMDb):** an error answer such as "Request limit reached!" or "Invalid API key!" is no longer cached for 24 hours; only a real "not found" is. The next time the title is opened it asks again.
+- **Cards:** the card text "Already in Radarr/Sonarr" is only used when files are present. A title or season that is only requested keeps "Requested", and the pre-created card is the right variant. The card file name now includes the plugin language, so changing the language no longer plays old cards in the old language.
+- **Home and search:** a late Home response no longer overwrites search results (or an error message overwrites them), and a late search response no longer overwrites Home after pressing Home or Back.
+- **Library check:** titles in non-Latin scripts (Japanese, Chinese, Russian, Arabic, ...) are no longer all treated as the same title when they share a year, so they are no longer hidden from the extra rows as "in library".
+- **Item page:** a temporary error while looking up the item no longer hides the extra rows ("More like this", collection, filmography) until a reload; it is retried. A temporary error while checking the user rights is retried too, so administrators get their remove button back.
+- **Network filter:** "Films" for a network that is not a streaming service no longer returns series.
+- **Downloads:** completed torrents in qBittorrent and Transmission are marked as done and are no longer linked to a recent request as "queued".
+- **Title logo:** a temporary TMDB error no longer caches "no logo" (in memory and for a day).
+- **Folder tiles:** a failed or cancelled logo download no longer leaves a temporary file behind.
+- **Opening a title:** quickly clicking two titles no longer opens the popup (or navigates to) the first one.
+- **Smaller fixes:** Back from a person page refreshes "My requests" and the extra rows; a late "load more" response no longer writes into a row that was replaced; a failed background refresh of a TMDB page no longer starts a new refresh on every request (pause of 2 minutes); the fallback language option `nl-NL` is labelled "Nederlands".
+
 ## Version 1.4.2.37 (beta)
 
 Beta with fixes from the sixth review of the plugin (first round).

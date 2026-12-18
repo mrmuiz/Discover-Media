@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Threading;
@@ -49,8 +50,12 @@ namespace Emby.Plugins.Discover
                     DiscoverLanguage.T("err.ffmpeg_missing"));
 
             var dir = Plugin.Instance.WorkDir("discover-cards");
-            var final = Path.Combine(dir, string.Format("card-{0}{1}-s{2}-{3}-v{4}.mp4",
-                tv ? "t" : "m", t.id, season, alreadyThere ? "dup" : "new", CardVersion));
+            // De kaarttekst komt uit de plugintaal: die taal zit in de bestandsnaam, zodat na het wisselen van taal
+            // niet de oude kaart uit een andere taal wordt afgespeeld.
+            var langPart = new string((DiscoverLanguage.PluginLanguage ?? "en").Where(ch => char.IsLetterOrDigit(ch)).ToArray()).ToLowerInvariant();
+            if (langPart.Length == 0) langPart = "en";
+            var final = Path.Combine(dir, string.Format("card-{0}{1}-s{2}-{3}-v{4}-{5}.mp4",
+                tv ? "t" : "m", t.id, season, alreadyThere ? "dup" : "new", CardVersion, langPart));
             if (File.Exists(final) && new FileInfo(final).Length > 0)
             {
                 // Een clip die gebruikt wordt blijft bewaard: de datum even verversen (hooguit een keer per dag).

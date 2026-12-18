@@ -267,7 +267,8 @@ namespace Emby.Plugins.Discover
             string info = infoLines.Count > 0 ? string.Join("\n", infoLines) : null;
 
             // De bevestigingskaart alvast maken (op de achtergrond), zodat Afspelen later niet hoeft te wachten op ffmpeg.
-            if (extra != null) PrewarmCard(t, extra, tv, status != 0);
+            // Alleen "staat al in Radarr/Sonarr" als er ook bestanden zijn; alleen aangevraagd blijft "Aangevraagd".
+            if (extra != null) PrewarmCard(t, extra, tv, status == 2);
 
             string action;
             if (status == 2 && tv && ArrClient.IsPartial(tmdbId))
@@ -555,7 +556,7 @@ namespace Emby.Plugins.Discover
 
                 // De bevestigingskaart van dit seizoen alvast maken (op de achtergrond): zo staat de kaart met poster en
                 // status klaar zodra je op Afspelen drukt, ook voor een seizoen dat nog nooit is aangevraagd.
-                if (userBrowsing) PrewarmCard(detail, null, true, sonarrSeasons.Count > 0, seasonNumber, season.poster_path);
+                if (userBrowsing) PrewarmCard(detail, null, true, hasFiles, seasonNumber, season.poster_path);
 
                 items.Add(new ChannelItemInfo
                 {
@@ -1210,7 +1211,7 @@ namespace Emby.Plugins.Discover
                     var states = await statesTask.ConfigureAwait(false);
                     string seasonPoster = await posterTask.ConfigureAwait(false);
                     bool hasFiles;
-                    bool there = states.TryGetValue(tmdbId, out hasFiles);
+                    bool there = states.TryGetValue(tmdbId, out hasFiles) && hasFiles;
 
                     // Wacht tot de staande kaart klaar is (bij een koude start duurt ffmpeg enkele seconden); pas daarna de vaste liggende clip.
                     // Bij een seizoensaanvraag staat op de kaart de poster van dat seizoen (als TMDB er een heeft).

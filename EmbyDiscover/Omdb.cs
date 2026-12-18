@@ -222,6 +222,13 @@ namespace Emby.Plugins.Discover
                     else
                     {
                         DiscoverDiagnostics.Add("log.omdb.omdb", imdb, (object)(r.Error) ?? DiscoverDiagnostics.W("word.geen_resultaat"));
+                        // Alleen een echte "niet gevonden" mag als leeg antwoord bewaard blijven. Een dag- of
+                        // sleutelfout (Request limit reached!, Invalid API key!) gooit een fout, zodat AsyncCache
+                        // niets bewaart en de volgende keer opnieuw gevraagd wordt.
+                        var err = r.Error ?? "";
+                        bool notFound = err.IndexOf("not found", StringComparison.OrdinalIgnoreCase) >= 0
+                            || err.IndexOf("incorrect imdb id", StringComparison.OrdinalIgnoreCase) >= 0;
+                        if (!notFound) throw new InvalidOperationException("OMDb: " + (err.Length > 0 ? err : "?"));
                     }
                     return one;
                 }).ConfigureAwait(false);

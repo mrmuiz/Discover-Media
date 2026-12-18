@@ -781,7 +781,7 @@ namespace Emby.Plugins.Discover
                         if (wantTv) sources.Add(new KeyValuePair<bool, string>(true, "&with_companies=" + request.Id));
                         break;
                     case "network":
-                        if (wantTv || !StreamingNetworks.ContainsKey(request.Id))
+                        if (wantTv)
                             sources.Add(new KeyValuePair<bool, string>(true, "&with_networks=" + request.Id));
                         if (wantMovie && StreamingNetworks.ContainsKey(request.Id))
                         {

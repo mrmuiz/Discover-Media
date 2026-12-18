@@ -334,6 +334,8 @@ namespace Emby.Plugins.Discover
             public Task<TmdbPage> Task;
             public DateTime At;
             public bool Refreshing;
+            /// <summary>Na een mislukte verversing pas weer proberen na dit moment (anders start elke aanvraag een nieuwe poging).</summary>
+            public DateTime NoRefreshBefore;
         }
 
         private static readonly Dictionary<string, PageEntry> PageCache = new Dictionary<string, PageEntry>();
@@ -362,7 +364,7 @@ namespace Emby.Plugins.Discover
                     else if (e.Task.Status == TaskStatus.RanToCompletion && age < PageStale)
                     {
                         task = e.Task;
-                        if (!e.Refreshing) { e.Refreshing = true; startRefresh = true; }
+                        if (!e.Refreshing && DateTime.UtcNow >= e.NoRefreshBefore) { e.Refreshing = true; startRefresh = true; }
                     }
                 }
                 if (task == null)
@@ -419,7 +421,11 @@ namespace Emby.Plugins.Discover
             catch (Exception ex)
             {
                 DiscoverDiagnostics.Add("log.tmdb.tmdb_verversen_op_de_achtergrond_mislukt", path, ex.Message);
-                lock (PageCache) { PageEntry e; if (PageCache.TryGetValue(key, out e)) e.Refreshing = false; }
+                lock (PageCache)
+                {
+                    PageEntry e;
+                    if (PageCache.TryGetValue(key, out e)) { e.Refreshing = false; e.NoRefreshBefore = DateTime.UtcNow.AddMinutes(2); }
+                }
             }
         }
 
@@ -558,6 +564,9 @@ namespace Emby.Plugins.Discover
             {
                 if (ex is OperationCanceledException) throw;
                 DiscoverDiagnostics.Add("log.tmdb.tmdb_titellogo_mislukt", key, ex.Message);
+                // Na een fout niets bewaren en de fout doorgeven: "geen logo" mag alleen gecachet worden als TMDB
+                // echt antwoordde zonder logo. TitleLogo cachet na een fout ook niet.
+                throw;
             }
             lock (LogoCache) { if (LogoCache.Count > 4000) { LogoCache.Clear(); } LogoCache[key] = logo; }
             return logo;

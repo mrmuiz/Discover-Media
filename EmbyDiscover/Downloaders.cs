@@ -195,11 +195,15 @@ namespace Emby.Plugins.Discover
             {
                 if (t == null) continue;
                 var st = (t.state ?? "").ToLowerInvariant();
+                // Klaar met downloaden: uploading/stalledUP/pausedUP/stoppedUP/queuedUP/forcedUP. Zo'n torrent staat
+                // niet meer "in de wachtrij" en mag niet meer aan een recente aanvraag gekoppeld worden.
+                bool qbDone = st == "uploading" || (st.EndsWith("up", StringComparison.Ordinal) && st != "checkingup");
                 var item = new SabItem
                 {
                     Id = (t.hash ?? "").ToUpperInvariant(),
                     NameNorm = SabClient.Norm(t.name),
-                    InQueue = true,
+                    InQueue = !qbDone,
+                    Done = qbDone,
                     Downloading = st == "downloading" || st == "forceddl" || st == "metadl" || st == "forcedmetadl" || st == "stalleddl",
                     Paused = st == "pauseddl" || st == "stoppeddl",
                     Failed = st == "error" || st == "missingfiles",
@@ -311,7 +315,9 @@ namespace Emby.Plugins.Discover
                 {
                     Id = (t.hashString ?? "").ToUpperInvariant(),
                     NameNorm = SabClient.Norm(t.name),
-                    InQueue = true,
+                    // Volledig binnen (percentDone = 1): klaar, ook als hij nog seedt of gestopt is.
+                    InQueue = !(t.percentDone >= 1.0 && t.error == 0),
+                    Done = t.percentDone >= 1.0 && t.error == 0,
                     Downloading = t.status == 4,
                     Paused = t.status == 0 && t.percentDone < 1.0,
                     Failed = t.error > 0,

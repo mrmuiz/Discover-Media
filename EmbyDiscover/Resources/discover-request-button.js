@@ -5,7 +5,7 @@
     'use strict';
     // Versie op één plek. tools/check-jsversion.py bewaakt dat DC_VER gelijk is aan <Version> in de csproj,
     // zodat dit nummer (dat hieronder ook het herinjectie-slot is) nooit achterloopt op een release.
-    var DC_VER = '1.4.2.37';
+    var DC_VER = '1.4.2.38';
     var DC_DATE = '2026-12-18';
     if (window.__discoverRequestButtonVersion === DC_VER) { return; }
     if (window.__discoverRequestButton) {
@@ -2054,7 +2054,14 @@
     var LIB_INDEX_MAX = 25000;
 
     function titleKey(name, year) {
-        return String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '') + '|' + (year || 0);
+        var s = String(name || '').toLowerCase();
+        // Accenten weg (café -> cafe), zodat dezelfde titel met en zonder accent gelijk is.
+        try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { }
+        // Alleen ASCII-leestekens en spaties weglaten. Letters uit andere schriften (Japans, Russisch, Arabisch, ...)
+        // blijven staan: anders bleef van zo'n titel alleen "|jaar" over en leken ze allemaal dezelfde titel.
+        var k = s.replace(/[\x00-\x2f\x3a-\x60\x7b-\x7f\u00a0-\u00bf\u2000-\u206f\u3000-\u3003\uff00-\uff0f]+/g, '');
+        if (!k) { k = s.replace(/\s+/g, ' ').trim(); }
+        return k + '|' + (year || 0);
     }
 
     // Eén keer (per 5 minuten) alle films en series uit de bibliotheek ophalen, alleen de id's.
@@ -2718,7 +2725,11 @@
             rowItemChecks[id] = Promise.resolve(c.getItem(c.getCurrentUserId(), id)).then(function (it) {
                 if (!it || it.ChannelId) { return null; }
                 return it.Type === 'Person' || it.Type === 'Movie' || it.Type === 'Series' ? it : null;
-            }, function () { return null; });
+            }, function (e) {
+                // Een tijdelijke fout niet voor altijd onthouden: de controle later opnieuw laten doen.
+                delete rowItemChecks[id];
+                throw e;
+            });
         }
         rowLoading[id] = true;
         rowItemChecks[id].then(function (item) {
@@ -2743,8 +2754,11 @@
                 isAdmin = !!(u && u.Policy && u.Policy.IsAdministrator);
                 var bs = document.querySelectorAll('.btnDiscoverRequest');
                 for (var i = 0; i < bs.length; i++) { if (bs[i]._info) { updateRm(bs[i], bs[i]._info); } }
-            }, function () { });
-        } catch (e) { }
+            }, function () {
+                // Tijdelijke fout: na een korte pauze opnieuw proberen, anders ziet een beheerder de verwijderknop niet meer.
+                setTimeout(function () { adminChecked = false; }, 10000);
+            });
+        } catch (e) { adminChecked = false; }
     }
 
     // Op Emby's instellingen-/dashboard-/pluginpagina's heeft dit script niets te doen. Daar laten we
