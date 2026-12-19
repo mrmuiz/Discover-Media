@@ -209,6 +209,9 @@ namespace Emby.Plugins.Discover
                     Seeds = Math.Max(t.num_complete, t.num_seeds),
                     Ratio = t.ratio
                 };
+                // Klaar met downloaden (seedt, of staat na afloop gepauzeerd): geen lopende download meer.
+                item.Done = st == "uploading" || st == "stalledup" || st == "pausedup" || st == "stoppedup" || st == "queuedup" || st == "forcedup";
+                item.InQueue = !item.Done;
                 DlHttp.Add(snap, item);
             }
             snap.QueueCount = list.Count;
@@ -321,6 +324,9 @@ namespace Emby.Plugins.Discover
                     Seeds = seeds,
                     Ratio = t.uploadRatio >= 0 ? t.uploadRatio : -1
                 };
+                // 5-6 = seedt, 0 met percentDone 1 = klaar en gestopt: geen lopende download meer.
+                item.Done = t.status == 5 || t.status == 6 || (t.status == 0 && t.percentDone >= 1.0);
+                item.InQueue = !item.Done;
                 DlHttp.Add(snap, item);
             }
             snap.QueueCount = r.arguments.torrents.Count;

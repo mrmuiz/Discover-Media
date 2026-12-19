@@ -39,6 +39,17 @@ namespace Emby.Plugins.Discover
         private static readonly Dictionary<string, Task<string>> InFlightNow = new Dictionary<string, Task<string>>();
         private static readonly Dictionary<string, Task<string>> InFlightBackground = new Dictionary<string, Task<string>>();
 
+        /// <summary>De plugintaal als korte, bestandsnaamveilige tekst. De teksten op de kaart volgen de plugintaal, dus na een
+        /// taalwissel moet er een nieuwe kaart komen in plaats van de oude uit de bewaarde clips.</summary>
+        private static string LanguageTag()
+        {
+            string code;
+            try { code = DiscoverLanguage.Code; } catch { code = "en"; }
+            var sb = new System.Text.StringBuilder();
+            foreach (var c in code ?? "en") if (char.IsLetterOrDigit(c)) sb.Append(char.ToLowerInvariant(c));
+            return sb.Length > 0 ? sb.ToString() : "en";
+        }
+
         /// <summary>Geeft het pad van de clip voor deze titel (uit de bewaarde clips of net gemaakt).
         /// background=true: vooraf maken op de achtergrond (wacht op een vrije plek en houdt een kaart die nu nodig is niet op).</summary>
         public static async Task<string> Create(TmdbItem t, TmdbExtra x, bool tv, bool alreadyThere, CancellationToken ct, int season = 0, string posterPath = null, bool background = false)
@@ -49,8 +60,8 @@ namespace Emby.Plugins.Discover
                     DiscoverLanguage.T("err.ffmpeg_missing"));
 
             var dir = Plugin.Instance.WorkDir("discover-cards");
-            var final = Path.Combine(dir, string.Format("card-{0}{1}-s{2}-{3}-v{4}.mp4",
-                tv ? "t" : "m", t.id, season, alreadyThere ? "dup" : "new", CardVersion));
+            var final = Path.Combine(dir, string.Format("card-{0}{1}-s{2}-{3}-{4}-v{5}.mp4",
+                tv ? "t" : "m", t.id, season, alreadyThere ? "dup" : "new", LanguageTag(), CardVersion));
             if (File.Exists(final) && new FileInfo(final).Length > 0)
             {
                 // Een clip die gebruikt wordt blijft bewaard: de datum even verversen (hooguit een keer per dag).

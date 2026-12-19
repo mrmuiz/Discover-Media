@@ -781,7 +781,8 @@ namespace Emby.Plugins.Discover
                         if (wantTv) sources.Add(new KeyValuePair<bool, string>(true, "&with_companies=" + request.Id));
                         break;
                     case "network":
-                        if (wantTv || !StreamingNetworks.ContainsKey(request.Id))
+                        // Een netwerk is een tv-begrip: bij "Films" geen series teruggeven.
+                        if (wantTv)
                             sources.Add(new KeyValuePair<bool, string>(true, "&with_networks=" + request.Id));
                         if (wantMovie && StreamingNetworks.ContainsKey(request.Id))
                         {
@@ -1456,7 +1457,10 @@ namespace Emby.Plugins.Discover
 
                 res.Success = true;
                 res.Status = 1;
-                RequestAccess.StoreAndRelease(ref reservationKey, () => RequestStore.Add(_json, requesterId, tv, requested, request.TmdbId));
+                // Alleen een echte aanvraag onthouden. Stond de titel al in Radarr/Sonarr (added == false), dan is er niets aangevraagd:
+                // zo'n record zou later als "eigen aanvraag" gelden en het verwijderen van bestanden toestaan.
+                if (added)
+                    RequestAccess.StoreAndRelease(ref reservationKey, () => RequestStore.Add(_json, requesterId, tv, requested, request.TmdbId));
                 DownloadQueue.Invalidate();
                 string seasonNote = "";
                 if (tv && request.Seasons != null && request.Seasons.Length > 0)

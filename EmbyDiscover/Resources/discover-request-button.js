@@ -5,8 +5,8 @@
     'use strict';
     // Versie op één plek. tools/check-jsversion.py bewaakt dat DC_VER gelijk is aan <Version> in de csproj,
     // zodat dit nummer (dat hieronder ook het herinjectie-slot is) nooit achterloopt op een release.
-    var DC_VER = '1.4.2.36';
-    var DC_DATE = '2026-12-16';
+    var DC_VER = '1.4.2.37';
+    var DC_DATE = '2026-12-18';
     if (window.__discoverRequestButtonVersion === DC_VER) { return; }
     if (window.__discoverRequestButton) {
         console.warn('[Discover] oudere knopcode is nog actief; vernieuw de webclient om dubbele handlers te voorkomen.');
@@ -2054,7 +2054,13 @@
     var LIB_INDEX_MAX = 25000;
 
     function titleKey(name, year) {
-        return String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '') + '|' + (year || 0);
+        // Letters en cijfers van alle schriften blijven staan (Japans, Russisch, ...); alleen spaties en leestekens vallen weg.
+        // Accenten gaan eraf, zodat dezelfde titel met en zonder accenten dezelfde sleutel krijgt.
+        var s = String(name || '').toLowerCase();
+        try { if (s.normalize) { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } } catch (e) { }
+        var k = s.replace(/[\s\u0021-\u002f\u003a-\u0040\u005b-\u0060\u007b-\u007e\u00a1-\u00bf\u2000-\u206f\u3000-\u303f]+/g, '');
+        if (!k) { k = s.trim(); }
+        return k + '|' + (year || 0);
     }
 
     // Eén keer (per 5 minuten) alle films en series uit de bibliotheek ophalen, alleen de id's.
@@ -2569,7 +2575,7 @@
     // ---- De Discover-popup boven de huidige pagina ----
     // Laadt de Discover-pagina één keer onzichtbaar (alleen de popup wordt gebruikt) met dezelfde controller
     // als de echte pagina, in "embedded"-modus. Zo is de popup overal gelijk: info, cast, seizoenen, trailer, aanvragen.
-    var DC_UI_PAGE = 'discoverui1159', DC_UI_JS = 'discoveruijs1482';
+    var DC_UI_PAGE = 'discoverui1159', DC_UI_JS = 'discoveruijs1483';
     var embedPromise = null;
     function pageText(c, name) {
         var url = c.getUrl('web/ConfigurationPage', { name: name });
@@ -2718,7 +2724,7 @@
             rowItemChecks[id] = Promise.resolve(c.getItem(c.getCurrentUserId(), id)).then(function (it) {
                 if (!it || it.ChannelId) { return null; }
                 return it.Type === 'Person' || it.Type === 'Movie' || it.Type === 'Series' ? it : null;
-            }, function () { return null; });
+            }, function (e) { delete rowItemChecks[id]; throw e; });
         }
         rowLoading[id] = true;
         rowItemChecks[id].then(function (item) {
@@ -2743,8 +2749,8 @@
                 isAdmin = !!(u && u.Policy && u.Policy.IsAdministrator);
                 var bs = document.querySelectorAll('.btnDiscoverRequest');
                 for (var i = 0; i < bs.length; i++) { if (bs[i]._info) { updateRm(bs[i], bs[i]._info); } }
-            }, function () { });
-        } catch (e) { }
+            }, function () { setTimeout(function () { adminChecked = false; }, 30000); });
+        } catch (e) { setTimeout(function () { adminChecked = false; }, 30000); }
     }
 
     // Op Emby's instellingen-/dashboard-/pluginpagina's heeft dit script niets te doen. Daar laten we

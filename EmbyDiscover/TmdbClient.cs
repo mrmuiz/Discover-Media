@@ -334,6 +334,7 @@ namespace Emby.Plugins.Discover
             public Task<TmdbPage> Task;
             public DateTime At;
             public bool Refreshing;
+            public DateTime RetryAfter;
         }
 
         private static readonly Dictionary<string, PageEntry> PageCache = new Dictionary<string, PageEntry>();
@@ -362,7 +363,7 @@ namespace Emby.Plugins.Discover
                     else if (e.Task.Status == TaskStatus.RanToCompletion && age < PageStale)
                     {
                         task = e.Task;
-                        if (!e.Refreshing) { e.Refreshing = true; startRefresh = true; }
+                        if (!e.Refreshing && DateTime.UtcNow >= e.RetryAfter) { e.Refreshing = true; startRefresh = true; }
                     }
                 }
                 if (task == null)
@@ -419,7 +420,7 @@ namespace Emby.Plugins.Discover
             catch (Exception ex)
             {
                 DiscoverDiagnostics.Add("log.tmdb.tmdb_verversen_op_de_achtergrond_mislukt", path, ex.Message);
-                lock (PageCache) { PageEntry e; if (PageCache.TryGetValue(key, out e)) e.Refreshing = false; }
+                lock (PageCache) { PageEntry e; if (PageCache.TryGetValue(key, out e)) { e.Refreshing = false; e.RetryAfter = DateTime.UtcNow.AddMinutes(2); } }
             }
         }
 
@@ -428,7 +429,7 @@ namespace Emby.Plugins.Discover
             try { return cache ? await GetMergedCached(path, extra, ct).ConfigureAwait(false) : await GetMerged(path, extra, ct).ConfigureAwait(false); }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.tmdb.tmdb_extra_pagina_mislukt", path, ex.Message);
                 return new TmdbPage { results = new List<TmdbItem>() };
             }
@@ -556,8 +557,10 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.tmdb.tmdb_titellogo_mislukt", key, ex.Message);
+                // Na een fout niets bewaren (ook "geen logo" niet): de aanroeper moet het later opnieuw kunnen proberen.
+                throw new InvalidOperationException(ex.Message, ex);
             }
             lock (LogoCache) { if (LogoCache.Count > 4000) { LogoCache.Clear(); } LogoCache[key] = logo; }
             return logo;

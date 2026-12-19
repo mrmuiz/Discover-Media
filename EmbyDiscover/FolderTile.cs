@@ -304,7 +304,9 @@ namespace Emby.Plugins.Discover
 
                 var bgPre = await PreDownload(backdropUrl, dir, ".jpg", ct).ConfigureAwait(false);
                 if (bgPre == null) return null;
-                string logoPre = string.IsNullOrEmpty(logoUrl) ? null : await PreDownload(logoUrl, dir, ".png", ct).ConfigureAwait(false);
+                string logoPre = null;
+                try { logoPre = string.IsNullOrEmpty(logoUrl) ? null : await PreDownload(logoUrl, dir, ".png", ct).ConfigureAwait(false); }
+                catch { try { File.Delete(bgPre); } catch { } throw; }
                 try
                 {
                     await Gate.WaitAsync(ct).ConfigureAwait(false);

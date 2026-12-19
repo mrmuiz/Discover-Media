@@ -222,6 +222,9 @@ namespace Emby.Plugins.Discover
                     else
                     {
                         DiscoverDiagnostics.Add("log.omdb.omdb", imdb, (object)(r.Error) ?? DiscoverDiagnostics.W("word.geen_resultaat"));
+                        // Alleen "niet gevonden" is een eindantwoord. Een daglimiet, ongeldige sleutel of serverfout mag niet
+                        // 24 uur in de cache blijven: die gooien we, en een mislukte opvraging wordt niet bewaard.
+                        if (!OmdbNotFound(r.Error)) throw new InvalidOperationException("OMDb: " + (r.Error ?? "?"));
                     }
                     return one;
                 }).ConfigureAwait(false);
@@ -231,6 +234,13 @@ namespace Emby.Plugins.Discover
                 DiscoverDiagnostics.Add("log.omdb.fout_omdb", request.Type, request.TmdbId, ex.Message);
             }
             return res;
+        }
+
+        private static bool OmdbNotFound(string error)
+        {
+            if (string.IsNullOrEmpty(error)) return false;
+            var e = error.ToLowerInvariant();
+            return e.Contains("not found") || e.Contains("incorrect imdb id");
         }
 
         public async Task<object> Post(DiscoverTestMdblist request)

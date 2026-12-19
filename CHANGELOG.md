@@ -1,3 +1,21 @@
+## Version 1.4.2.37 (beta)
+
+Beta with the fixes from the sixth review of the plugin. Not tested on a server yet.
+
+- **Removing requests:** a request is only remembered when something was really requested, so a title that was already in Radarr/Sonarr can no longer be removed (with its files) as "your own request", and no longer blocks the real requester from removing it.
+- **Seasons:** when the season list cannot be fetched, the next click no longer requests the whole series; a message is shown and the list is fetched again.
+- **Timeouts:** a slow Radarr, Sonarr or download client no longer empties the whole download queue, and a slow extra TMDB page no longer fails the whole list; only a real cancellation stops the work.
+- **OMDb:** an error answer (daily limit, invalid key, server error) is no longer remembered for 24 hours.
+- **Title logos:** after a temporary TMDB error "no logo" is no longer remembered until the next restart.
+- **Cards:** a title that is only requested gets the "Requested" card instead of "Already in Radarr/Sonarr"; the card file name now contains the plugin language, so a language change gives new cards.
+- **Downloads:** finished torrents (qBittorrent, Transmission) are no longer shown as queued or linked to a recent request.
+- **Browse:** the "Movies" filter on a network without movies no longer shows series.
+- **Tiles:** a failed logo download no longer leaves a temporary file behind.
+- **TMDB:** after a failed background refresh the next attempt waits two minutes instead of starting again with every request.
+- **Discover page:** a late Home or search answer no longer overwrites the current page; a late answer for a row that was rebuilt is ignored; clicking two titles in quick succession opens only the last one; going back from a person page redraws "My requests" and the extra rows.
+- **Browser script:** non-Latin titles (Japanese, Russian, ...) are no longer all treated as "in your library" when one of them is; a failed lookup or admin check is tried again; the loader retries after a failed first load.
+- **Settings:** the Dutch option in the language list was labelled "English".
+
 ## Version 1.4.2.36
 
 Stable release with the fixes from the fifth review of the plugin.

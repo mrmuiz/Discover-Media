@@ -267,7 +267,8 @@ namespace Emby.Plugins.Discover
             string info = infoLines.Count > 0 ? string.Join("\n", infoLines) : null;
 
             // De bevestigingskaart alvast maken (op de achtergrond), zodat Afspelen later niet hoeft te wachten op ffmpeg.
-            if (extra != null) PrewarmCard(t, extra, tv, status != 0);
+            // "Staat al in ..." alleen als er bestanden zijn; een titel die alleen is aangevraagd krijgt de kaart "Aangevraagd".
+            if (extra != null) PrewarmCard(t, extra, tv, status == 2);
 
             string action;
             if (status == 2 && tv && ArrClient.IsPartial(tmdbId))
@@ -1210,7 +1211,10 @@ namespace Emby.Plugins.Discover
                     var states = await statesTask.ConfigureAwait(false);
                     string seasonPoster = await posterTask.ConfigureAwait(false);
                     bool hasFiles;
-                    bool there = states.TryGetValue(tmdbId, out hasFiles);
+                    bool inArr = states.TryGetValue(tmdbId, out hasFiles);
+                    // Zelfde keuze als bij de voorbereide kaart: bij een film of serie telt "al in Radarr/Sonarr" alleen met bestanden;
+                    // bij een seizoen telt dat de serie in Sonarr staat.
+                    bool there = isSeasonReq ? inArr : (inArr && hasFiles);
 
                     // Wacht tot de staande kaart klaar is (bij een koude start duurt ffmpeg enkele seconden); pas daarna de vaste liggende clip.
                     // Bij een seizoensaanvraag staat op de kaart de poster van dat seizoen (als TMDB er een heeft).

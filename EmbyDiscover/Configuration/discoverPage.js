@@ -261,9 +261,9 @@ function dcBottomBarOffset(self) {
             return
         }
         var urls = [ApiClient.getUrl("web/ConfigurationPage", {
-            name: "discoverbuttonjs1447"
+            name: "discoverbuttonjs1448"
         }), ApiClient.getUrl("web/configurationpage", {
-            name: "discoverbuttonjs1447"
+            name: "discoverbuttonjs1448"
         }), ApiClient.getUrl("Plugins/Discover/Script")];
         var n = 0;
         (function next() {
@@ -378,6 +378,8 @@ function dcBottomBarOffset(self) {
         var searchTimer = null;
         var personSeq = 0; // zo negeren we antwoorden van een persoon die al vervangen is
         var searchSeq = 0; // idem voor zoekopdrachten
+        var homeSeq = 0; // idem voor Home: een nieuwere Home- of zoekopdracht maakt een oud antwoord ongeldig
+        var openSeq = 0; // idem voor het openen van een titel: alleen de laatste klik telt
         var loaded = false;
         var isAdmin = false;
         var radarrSet = false,
@@ -1695,6 +1697,11 @@ function dcBottomBarOffset(self) {
                 content.appendChild(prev.frag);
                 browse = prev.browse;
                 homeShown = prev.homeShown;
+                // Antwoorden die binnenkwamen terwijl de persoonspagina open was zijn niet getekend: nu alsnog.
+                if (homeShown) {
+                    renderMine();
+                    renderExtras()
+                }
                 try {
                     scrollBox().scrollTop = prev.top
                 } catch (ignored) {}
@@ -2166,6 +2173,11 @@ function dcBottomBarOffset(self) {
                 Key: rowKey,
                 Page: st.nextPage
             }).then(function(r) {
+                // Is de rij ondertussen opnieuw opgebouwd of weg, dan hoort dit antwoord er niet meer bij.
+                if (rowState[rowKey] !== st || !document.body.contains(el)) {
+                    st.loading = false;
+                    return
+                }
                 var list = r && r.Items || [];
                 if (!list.length) {
                     // Tijdelijke fout: niet als einde van de rij markeren; de volgende scroll probeert dezelfde pagina opnieuw.
@@ -2200,6 +2212,8 @@ function dcBottomBarOffset(self) {
         }
 
         function loadHome() {
+            var hseq = ++homeSeq;
+            searchSeq++;
             browse = null;
             homeShown = false;
             content.innerHTML = skeletonHtml(3);
@@ -2207,6 +2221,7 @@ function dcBottomBarOffset(self) {
             loadExtras();
             scheduleQueue(0);
             api("GET", "Discover/Home", { Lang: viewerLang() }).then(function(r) {
+                if (hseq !== homeSeq) { loaded = true; return }
                 r = r || {};
                 if (r && r.Strings) { STR = r.Strings; }
                 var culture = String(r && r.LanguageAuto && document.documentElement.lang || r && r.Language || "").toLowerCase();
@@ -2233,12 +2248,14 @@ function dcBottomBarOffset(self) {
                     focusFirstItem()
                 }
             }, function() {
+                if (hseq !== homeSeq) { return }
                 content.innerHTML = '<div class="dcMsg">' + t('ui.loading_failed_check_that_the_plugin_is') + "</div>"
             })
         }
 
         function doSearch(q) {
             var seq = ++searchSeq;
+            homeSeq++;
             browse = null;
             homeShown = false;
             content.innerHTML = '<div class="dcRowTitle">' + t('ui.searching') + '</div><div class="dcSkelRow">' + skelCards(8) + "</div>";
@@ -2930,7 +2947,9 @@ function dcBottomBarOffset(self) {
                         b.click()
                     }
                 }, function() {
-                    seasonCache[cur.TmdbId] = []
+                    // Mislukt: niets bewaren. Een lege lijst telde als "geen seizoenen", en de volgende klik vroeg dan de hele serie aan.
+                    delete seasonCache[cur.TmdbId];
+                    showToast(t('ui.request_failed'), true)
                 });
                 return
             }
@@ -3466,7 +3485,11 @@ function dcBottomBarOffset(self) {
                 });
                 return
             }
+            var mySeq = ++openSeq;
             findLibraryItem(i).then(function(libId) {
+                if (mySeq !== openSeq) {
+                    return
+                }
                 if (libId && (i.Type === "tv" || isAdmin)) {
                     openModalWithEmbyLink(i, libId);
                     return
@@ -3475,7 +3498,7 @@ function dcBottomBarOffset(self) {
                     goToEmbyItem(libId);
                     return
                 }
-                openChannelItem(i)
+                openChannelItem(i, mySeq)
             })
         }
 
@@ -3487,8 +3510,11 @@ function dcBottomBarOffset(self) {
             addEmbyLink()
         }
 
-        function openChannelItem(i) {
+        function openChannelItem(i, seq) {
             buildEmbyMap().then(function(map) {
+                if (seq !== undefined && seq !== openSeq) {
+                    return
+                }
                 var id = lookup(map, i);
                 if (id && (i.Type === "tv" || isAdmin)) {
                     openModalWithEmbyLink(i, id);
@@ -3500,6 +3526,9 @@ function dcBottomBarOffset(self) {
                 }
                 openModal(i)
             }, function() {
+                if (seq !== undefined && seq !== openSeq) {
+                    return
+                }
                 openModal(i)
             })
         }
