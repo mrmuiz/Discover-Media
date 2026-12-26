@@ -915,6 +915,7 @@
   "ui.votes": "stemmen",
   "ui.year": "Jaar",
   "ui.yes_v": "JA v",
+  "update.github_rate_limit": "GitHub-limiet bereikt. Probeer het weer na {0}.",
   "update.that_version_is_not_on_github_anymore": "Die versie staat niet (meer) op GitHub.",
   "update.there_is_no_newer_version": "Er is geen nieuwere versie.",
   "watchlist.connected": "Verbonden: ",

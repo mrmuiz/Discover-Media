@@ -36,6 +36,23 @@ namespace Emby.Plugins.Discover
         private static DateTime _lastErrorAt = DateTime.MinValue;
         private static bool _lastErrorBeta;
         private static bool _cacheBeta;
+        // ETag van de laatste geslaagde GitHub-antwoord: bij "niet gewijzigd" (304) hoeven we niets opnieuw te downloaden.
+        private static string _etag;
+        private static string _etagBody;
+
+        /// <summary>Fout bij GitHub. Is de limiet op, dan met het tijdstip waarop die weer vrij is.</summary>
+        private static Exception GitHubError(HttpResponseMessage resp)
+        {
+            IEnumerable<string> remain, reset;
+            long secs;
+            if (resp.Headers.TryGetValues("X-RateLimit-Remaining", out remain) && remain.FirstOrDefault() == "0"
+                && resp.Headers.TryGetValues("X-RateLimit-Reset", out reset) && long.TryParse(reset.FirstOrDefault(), out secs))
+            {
+                var at = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(secs).ToLocalTime();
+                return new InvalidOperationException(DiscoverLanguage.T("update.github_rate_limit", at.ToString("HH:mm")));
+            }
+            return new InvalidOperationException("GitHub: HTTP " + (int)resp.StatusCode);
+        }
 
         /// <summary>Versie die al geïnstalleerd is maar pas na een herstart actief wordt.</summary>
         internal static string PendingVersion { get; private set; }
@@ -79,11 +96,18 @@ namespace Emby.Plugins.Discover
             try
             {
                 var url = "https://api.github.com/repos/" + Repo + "/releases?per_page=30";
-                using (var resp = await Http.GetAsync(url, ct).ConfigureAwait(false))
+                var req = new HttpRequestMessage(HttpMethod.Get, url);
+                if (_etag != null && _etagBody != null) req.Headers.TryAddWithoutValidation("If-None-Match", _etag);
+                using (var resp = await Http.SendAsync(req, ct).ConfigureAwait(false))
                 {
-                    var body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
-                    if (!resp.IsSuccessStatusCode)
-                        throw new InvalidOperationException("GitHub: HTTP " + (int)resp.StatusCode);
+                    string body;
+                    if (resp.StatusCode == System.Net.HttpStatusCode.NotModified && _etagBody != null) body = _etagBody;
+                    else
+                    {
+                        body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+                        if (!resp.IsSuccessStatusCode) throw GitHubError(resp);
+                        if (resp.Headers.ETag != null) { _etag = resp.Headers.ETag.ToString(); _etagBody = body; }
+                    }
                     var releases = Json.DeserializeFromString<List<GhRelease>>(body) ?? new List<GhRelease>();
                     var all = releases
                         .Where(r => r != null && !r.draft)
