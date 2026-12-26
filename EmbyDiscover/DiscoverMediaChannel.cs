@@ -241,7 +241,7 @@ namespace Emby.Plugins.Discover
                 }
                 catch (Exception ex)
                 {
-                    if (ex is OperationCanceledException) throw;
+                    if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                     DiscoverDiagnostics.Add("log.channel.titel_voor_aanvraag_item_mislukt", rest, ex.Message);
                 }
             }
@@ -431,7 +431,7 @@ namespace Emby.Plugins.Discover
                 if (userBrowsing && Plugin.GetCurrentConfiguration().TileTextImages)
                 {
                     string logoPath = null;
-                    try { logoPath = await _tmdb.GetTitleLogo(true, tmdbId, ct).ConfigureAwait(false); } catch (Exception ex) { if (ex is OperationCanceledException) throw; }
+                    try { logoPath = await _tmdb.GetTitleLogo(true, tmdbId, ct).ConfigureAwait(false); } catch (Exception ex) { if (ex is OperationCanceledException && ct.IsCancellationRequested) throw; }
                     var bdUrl = !string.IsNullOrEmpty(detail.backdrop_path) ? "https://image.tmdb.org/t/p/w1280" + detail.backdrop_path
                         : (!string.IsNullOrEmpty(detail.poster_path) ? TmdbClient.PosterUrl(detail.poster_path) : null);
                     if (bdUrl != null)
@@ -456,7 +456,7 @@ namespace Emby.Plugins.Discover
                     var seriesLines = InfoText.Lines(detail, seriesExtra, true, false);
                     if (seriesLines.Count > 0) allOverview += "\n\n" + string.Join("\n", seriesLines);
                 }
-                catch (Exception ex) { if (ex is OperationCanceledException) throw; }
+                catch (Exception ex) { if (ex is OperationCanceledException && ct.IsCancellationRequested) throw; }
                 if (!string.IsNullOrWhiteSpace(detail.overview)) allOverview += "\n\n" + detail.overview.Trim();
 
                 items.Add(new ChannelItemInfo
@@ -494,7 +494,7 @@ namespace Emby.Plugins.Discover
                     }
                     catch (Exception ex)
                     {
-                        if (ex is OperationCanceledException) throw;
+                        if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                         DiscoverDiagnostics.Add("log.channel.seizoensbeschrijving_ophalen_mislukt_voor", tmdbId, seasonNumber, ex.Message);
                     }
                 }
@@ -509,7 +509,7 @@ namespace Emby.Plugins.Discover
                     }
                     catch (Exception ex)
                     {
-                        if (ex is OperationCanceledException) throw;
+                        if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                         DiscoverDiagnostics.Add("log.channel.seizoensposter_ophalen_mislukt_voor_seizoen", tmdbId, seasonNumber, ex.Message);
                     }
                 }
@@ -585,7 +585,7 @@ namespace Emby.Plugins.Discover
             try { return await _tmdb.GetSeasonPosterPath(tmdbId, season, ct).ConfigureAwait(false); }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.channel.seizoensposter_voor_kaart_seizoen", tmdbId, season, ex.Message);
                 return null;
             }
@@ -596,7 +596,7 @@ namespace Emby.Plugins.Discover
             try { return await _tmdb.GetExtraCached(tv, tmdbId, ct).ConfigureAwait(false); }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.channel.extra_info_mislukt", tmdbId, ex.Message);
                 return null;
             }
@@ -859,7 +859,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.channel.achtergronden_mislukt", path, ex.Message);
                 return new List<string>();
             }
@@ -912,7 +912,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.channel.genre_achtergrond_mislukt", key, ex.Message);
                 return null;
             }
@@ -1245,7 +1245,7 @@ namespace Emby.Plugins.Discover
                 }
                 catch (Exception ex)
                 {
-                    if (ex is OperationCanceledException) throw;
+                    if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                     _logger.Error("Discover: card clip failed for {0}: {1}", id, ex.Message);
                     DiscoverDiagnostics.Add("log.channel.kaartclip_vaste_clip_gebruikt", id, ex.Message);
                 }
@@ -1262,7 +1262,7 @@ namespace Emby.Plugins.Discover
                 }
                 catch (Exception ex)
                 {
-                    if (ex is OperationCanceledException) throw;
+                    if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                     _logger.Error("Discover: fetching trailer failed for {0}: {1}", id, ex.Message);
                     DiscoverDiagnostics.Add("log.channel.fout_trailer", id, ex.Message);
                     throw new InvalidOperationException(DiscoverLanguage.T("channel.fetching_the_trailer_failed") + ex.Message);
@@ -1329,6 +1329,12 @@ namespace Emby.Plugins.Discover
         /// <summary>Vraagt een titel aan bij Radarr/Sonarr; null seasons behoudt de bestaande all-seasons-aanvraag.</summary>
         internal static async Task<string> RequestTitle(TmdbClient tmdb, ArrClient arr, bool tv, int tmdbId, int[] seasons, CancellationToken ct, object embyUserId = null, string alias = null, bool allowOwnerFallback = false)
         {
+            return (await RequestTitleAdded(tmdb, arr, tv, tmdbId, seasons, ct, embyUserId, alias, allowOwnerFallback).ConfigureAwait(false)).Item1;
+        }
+
+        /// <summary>Zelfde als RequestTitle, plus of de titel echt is toegevoegd (false = stond er al in Radarr/Sonarr).</summary>
+        internal static async Task<Tuple<string, bool>> RequestTitleAdded(TmdbClient tmdb, ArrClient arr, bool tv, int tmdbId, int[] seasons, CancellationToken ct, object embyUserId = null, string alias = null, bool allowOwnerFallback = false)
+        {
             bool added;
             if (tv)
             {
@@ -1347,11 +1353,12 @@ namespace Emby.Plugins.Discover
                 added = await arr.AddMovie(tmdbId, m.title ?? m.name, YearOf(m.release_date) ?? 0, ct, embyUserId, null, alias, allowOwnerFallback).ConfigureAwait(false);
             }
             DiscoverDiagnostics.CountRequest(true);
-            return added
+            var message = added
                 ? (seasons != null && seasons.Length > 0
                     ? DiscoverLanguage.T("channel.requested_season") + string.Join(", ", seasons)
                     : DiscoverLanguage.T("channel.requested_2"))
                 : DiscoverLanguage.T("channel.already_in") + ArrClient.ServiceName(tv);
+            return Tuple.Create(message, added);
         }
 
         // ---------- Koppeling met het knop-script ----------

@@ -459,7 +459,7 @@ namespace Emby.Plugins.Discover
                 var v = json.DeserializeFromString<SabVersionDto>(vText);
                 if (v != null && !string.IsNullOrWhiteSpace(v.version)) version = v.version.Trim();
             }
-            catch (Exception ex) { if (ex is OperationCanceledException) throw; }
+            catch (Exception ex) { if (ex is OperationCanceledException && ct.IsCancellationRequested) throw; }
             return version;
         }
     }

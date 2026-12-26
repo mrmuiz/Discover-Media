@@ -204,7 +204,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.tmdb.tmdb_aanbevelingen_mislukt", basePath, ex.Message);
             }
             if (list.Count < 8)
@@ -216,7 +216,7 @@ namespace Emby.Plugins.Discover
                 }
                 catch (Exception ex)
                 {
-                    if (ex is OperationCanceledException) throw;
+                    if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                     DiscoverDiagnostics.Add("log.tmdb.tmdb_vergelijkbaar_mislukt", basePath, ex.Message);
                 }
             }

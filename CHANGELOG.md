@@ -1,3 +1,10 @@
+## Version 1.4.2.40
+
+Stable release with two fixes from the latest bug report.
+
+- **Play button:** a request made with Afspelen is only saved as your own request when the title was actually added. If Radarr or Sonarr already had it, it no longer counts toward your request limit or your right to remove it.
+- **Timeouts:** a slow source (TMDB, TVmaze, Seerr, Ombi, the download clients) no longer breaks a whole popup, card or list. Only a real cancellation stops a request now.
+
 ## Version 1.4.2.39
 
 Stable release with the fixes of 1.4.2.37 and 1.4.2.38 and one more.

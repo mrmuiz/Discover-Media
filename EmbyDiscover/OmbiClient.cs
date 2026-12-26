@@ -401,7 +401,7 @@ namespace Emby.Plugins.Discover
             if (res != null && res.requestId > 0)
             {
                 try { pending = !await IsApproved(json, tv, res.requestId, ct).ConfigureAwait(false); }
-                catch (Exception ex) { if (ex is OperationCanceledException) throw; }
+                catch (Exception ex) { if (ex is OperationCanceledException && ct.IsCancellationRequested) throw; }
             }
             if (_pending.Count > 5000) { _pending.Clear(); }
             _pending[(tv ? "t:" : "m:") + tmdbId] = pending;
@@ -530,7 +530,7 @@ namespace Emby.Plugins.Discover
                     sonarr = s != null && s.enabled ? 1 : 0;
                 }
             }
-            catch (Exception ex) { if (ex is OperationCanceledException) throw; }
+            catch (Exception ex) { if (ex is OperationCanceledException && ct.IsCancellationRequested) throw; }
 
             Invalidate();
             _4kAt = DateTime.MinValue;

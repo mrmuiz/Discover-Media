@@ -163,7 +163,7 @@ namespace Emby.Plugins.Discover
                     }
                     catch (Exception ex)
                     {
-                        if (ex is OperationCanceledException) throw;
+                        if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                         DiscoverDiagnostics.Add("log.arr.error_radarr_next_to_ombi", ex.Message);
                     }
                 }
@@ -224,7 +224,7 @@ namespace Emby.Plugins.Discover
                     }
                     catch (Exception ex)
                     {
-                        if (ex is OperationCanceledException) throw;
+                        if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                         DiscoverDiagnostics.Add("log.arr.error_sonarr_next_to_ombi", ex.Message);
                     }
                 }
@@ -317,7 +317,7 @@ namespace Emby.Plugins.Discover
                     }
                     catch (Exception ex)
                     {
-                        if (ex is OperationCanceledException) throw;
+                        if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                         DiscoverDiagnostics.Add("log.arr.error_sonarr_seasons_next_to_ombi", ex.Message);
                     }
                 }
@@ -520,7 +520,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.arr.radarr_film_opzoeken", title, ex.Message);
             }
             if (movie == null || movie.id <= 0) { InvalidateCaches(); return false; }
@@ -537,7 +537,7 @@ namespace Emby.Plugins.Discover
                 }
                 catch (Exception ex)
                 {
-                    if (ex is OperationCanceledException) throw;
+                    if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                     DiscoverDiagnostics.Add("log.arr.radarr_film_monitoren", title, ex.Message);
                 }
             }
@@ -549,7 +549,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.arr.radarr_zoeken", title, ex.Message);
             }
             if (changed) InvalidateCaches();
@@ -585,7 +585,7 @@ namespace Emby.Plugins.Discover
                 }
                 catch (Exception ex)
                 {
-                    if (ex is OperationCanceledException) throw;
+                    if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                     DiscoverDiagnostics.Add("log.arr.sonarr_lookup_failed", term, ex.Message);
                     return new List<SonarrSeriesDto>();
                 }
@@ -664,7 +664,7 @@ namespace Emby.Plugins.Discover
                 }
                 catch (Exception ex)
                 {
-                    if (ex is OperationCanceledException) throw;
+                    if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                     DiscoverDiagnostics.Add("log.arr.sonarr_seizoenen_opzoeken_mislukt_alleen", ex.Message);
                 }
                 var parts = new List<string>();
@@ -722,7 +722,7 @@ namespace Emby.Plugins.Discover
                 }
                 catch (Exception ex)
                 {
-                    if (ex is OperationCanceledException) throw;
+                    if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 }
             }
             var text = await Send(HttpMethod.Get, cfg.SonarrUrl, cfg.SonarrApiKey, "/api/v3/series", null, ct).ConfigureAwait(false);
@@ -898,7 +898,7 @@ namespace Emby.Plugins.Discover
                 lock (_v5Lock) { _hasV5 = true; _v5Checked = DateTime.UtcNow; }
                 return result;
             }
-            catch (OperationCanceledException) { throw; }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex)
             {
                 bool v5Missing = ex is HttpRequestException && ex.Message.StartsWith("404", StringComparison.Ordinal);
@@ -1015,7 +1015,7 @@ namespace Emby.Plugins.Discover
                     }
                     catch (Exception ex)
                     {
-                        if (ex is OperationCanceledException) throw;
+                        if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                         DiscoverDiagnostics.Add("log.arr.fout_wachtrij_item_verwijderen_in", it.id, name, ex.Message);
                     }
                 }
@@ -1024,7 +1024,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.arr.fout_wachtrij_opruimen_in", name, ex.Message);
             }
         }
@@ -1041,7 +1041,7 @@ namespace Emby.Plugins.Discover
                     try { gone = await RemoveMovieDirect(tmdbId, deleteFiles, ct).ConfigureAwait(false) || gone; }
                     catch (Exception ex)
                     {
-                        if (ex is OperationCanceledException) throw;
+                        if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                         DiscoverDiagnostics.Add("log.arr.error_radarr_removal_next_to_ombi", ex.Message);
                     }
                 }
@@ -1080,7 +1080,7 @@ namespace Emby.Plugins.Discover
                     try { gone = await RemoveSeriesDirect(tmdbId, deleteFiles, ct).ConfigureAwait(false) || gone; }
                     catch (Exception ex)
                     {
-                        if (ex is OperationCanceledException) throw;
+                        if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                         DiscoverDiagnostics.Add("log.arr.error_sonarr_removal_next_to_ombi", ex.Message);
                     }
                 }

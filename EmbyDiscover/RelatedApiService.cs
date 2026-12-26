@@ -258,7 +258,6 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
                 DiscoverDiagnostics.Add("log.related.achtergronden_voor_de_startpagina_mislukt", ex.Message);
                 if (cached != null) res.Urls = cached;
             }
@@ -422,7 +421,6 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
                 DiscoverDiagnostics.Add("log.related.cast_item", request.Id, ex.Message);
             }
             return res;
@@ -460,7 +458,6 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
                 DiscoverDiagnostics.Add("log.related.achtergrond_item", request.Id, ex.Message);
             }
             return res;
@@ -501,7 +498,6 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
                 DiscoverDiagnostics.Add("log.related.fout_persoon", request.Id, ex.Message);
             }
             return res;
@@ -544,7 +540,6 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
                 _logger.Error("Discover: person credits failed: {0}", ex.Message);
                 DiscoverDiagnostics.Add("log.related.fout_persoonscredits", request.Name, ex.Message);
             }
@@ -608,7 +603,6 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
                 _logger.Error("Discover: recommendations failed: {0}", ex.Message);
                 DiscoverDiagnostics.Add("log.related.fout_aanbevelingen", request.Type, request.TmdbId, ex.Message);
             }
@@ -643,7 +637,6 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
                 DiscoverDiagnostics.Add("log.related.fout_seizoenen", request.TmdbId, ex.Message);
             }
             return res;
@@ -654,7 +647,6 @@ namespace Emby.Plugins.Discover
             try { return await _tmdb.GetMovieCollection(movieId, CancellationToken.None).ConfigureAwait(false); }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
                 DiscoverDiagnostics.Add("log.related.tmdb_collectie_bij_film_mislukt", movieId, ex.Message);
                 return null;
             }

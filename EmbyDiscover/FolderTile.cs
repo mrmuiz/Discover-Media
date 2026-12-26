@@ -243,7 +243,7 @@ namespace Emby.Plugins.Discover
                             }
                             catch (Exception fx)
                             {
-                                if (fx is OperationCanceledException) throw;
+                                if (fx is OperationCanceledException && ct.IsCancellationRequested) throw;
                                 lastError = fx;
                                 DiscoverDiagnostics.Add("log.tile.mapplaatje_opmaak_mislukt", text, (v + 1), fx.Message);
                             }
@@ -270,7 +270,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.tile.mapplaatje_mislukt_plaatje_zonder_tekst", text, ex.Message);
                 return null;
             }
@@ -400,7 +400,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.tile.tegel_alle_seizoenen_mislukt", ex.Message);
                 return null;
             }
@@ -486,7 +486,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.tile.logotegel_mislukt_logo_zonder_opmaak_gebruikt", key, ex.Message);
                 return null;
             }
@@ -565,7 +565,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.tile.achtergrond_voor_mapplaatje_niet_opgehaald", ex.Message);
                 return false;
             }

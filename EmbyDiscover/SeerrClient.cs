@@ -320,7 +320,7 @@ namespace Emby.Plugins.Discover
                         }
                         catch (Exception ex)
                         {
-                            if (ex is OperationCanceledException) throw;
+                            if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                             DiscoverDiagnostics.Add("log.seerr.seerr_gebruikers_ophalen_mislukt_aanvraag", ex.Message);
                             // Niets bewaren bij een fout: een lege lijst tien minuten vasthouden betekent dat
                             // elke aanvraag in die tijd op naam van de API-sleutel binnenkomt, en dus langs de
@@ -417,7 +417,7 @@ namespace Emby.Plugins.Discover
             try { media = await FindMedia(json, tv, tmdbId, ct).ConfigureAwait(false); }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.seerr.seerr_aanvraag_opzoeken", DiscoverDiagnostics.W(tv ? "word.serie" : "word.film"), tmdbId, ex.Message);
             }
             if (media == null || media.requests == null) return false;
@@ -493,7 +493,7 @@ namespace Emby.Plugins.Discover
                 }
                 catch (Exception ex)
                 {
-                    if (ex is OperationCanceledException) throw;
+                    if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                     DiscoverDiagnostics.Add("log.seerr.fout_wachtrij_seerr_lezen", ex.Message);
                     continue;
                 }
@@ -560,7 +560,7 @@ namespace Emby.Plugins.Discover
                 var so = await Send(HttpMethod.Get, url, apiKey, "/settings/sonarr", null, null, ct).ConfigureAwait(false);
                 if (so.Code >= 200 && so.Code <= 299) sonarr = (json.DeserializeFromString<List<SeerrMeDto>>(so.Text) ?? new List<SeerrMeDto>()).Count;
             }
-            catch (Exception ex) { if (ex is OperationCanceledException) throw; }
+            catch (Exception ex) { if (ex is OperationCanceledException && ct.IsCancellationRequested) throw; }
 
             _users = null;
             Invalidate();

@@ -1041,7 +1041,6 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
                 DiscoverDiagnostics.Add("log.api.fout_trailer", request.Type, request.TmdbId, ex.Message);
                 // Geen ruwe tekst naar de gebruiker; de details staan in het logboek. De knop toont dan "Trailer ophalen mislukt".
                 throw new InvalidOperationException(DiscoverLanguage.T("api.unexpected_error"));
@@ -1065,7 +1064,6 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
                 DiscoverDiagnostics.Add("log.api.fout_titel", request.Type, request.TmdbId, ex.Message);
             }
             return res;
@@ -1083,7 +1081,7 @@ namespace Emby.Plugins.Discover
                     ? TitleLogo.Get(_json, _tmdb, tv, request.TmdbId, CancellationToken.None)
                     : Task.FromResult<string>(null);
                 var x = await _tmdb.GetExtraCached(tv, request.TmdbId, CancellationToken.None).ConfigureAwait(false);
-                try { res.Logo = await logoTask.ConfigureAwait(false); } catch (Exception ex) { if (ex is OperationCanceledException) throw; }
+                try { res.Logo = await logoTask.ConfigureAwait(false); } catch (Exception ex) {  }
                 if (x == null) return res;
                 var states = await SafeStates(tv).ConfigureAwait(false);
                 bool hasFiles;
@@ -1094,7 +1092,7 @@ namespace Emby.Plugins.Discover
                 {
                     // TMDB kent de volgende aflevering niet: dan TVmaze (geen sleutel nodig).
                     try { next = await NextEpisode.Get(_json, _tmdb, request.TmdbId, CancellationToken.None).ConfigureAwait(false); }
-                    catch (Exception ex) { if (ex is OperationCanceledException) throw; }
+                    catch (Exception ex) {  }
                     if (next != null)
                         res.Lines.Add(DiscoverLanguage.T("api.next_episode") + next.Item1 +
                                       (next.Item2.HasValue ? " \u00B7 " + InfoText.LongDate(next.Item2.Value) : ""));
@@ -1126,7 +1124,6 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
                 DiscoverDiagnostics.Add("log.api.fout_info", request.Type, request.TmdbId, ex.Message);
             }
             return res;
@@ -1150,7 +1147,6 @@ namespace Emby.Plugins.Discover
                 try { providers = await providerTask.ConfigureAwait(false); }
                 catch (Exception ex)
                 {
-                    if (ex is OperationCanceledException) throw;
                     DiscoverDiagnostics.Add("log.api.tmdb_streamingdiensten_mislukt", request.TmdbId, ex.Message);
                 }
 

@@ -169,9 +169,16 @@ namespace Emby.Plugins.Discover
                 {
                     try
                     {
-                        var msg = await DiscoverMediaChannel.RequestTitle(_tmdb, _arr, tv, tmdbId, seasons, CancellationToken.None, known ? userId : null, user != null ? user.Name : null, isAdmin).ConfigureAwait(false);
+                        var outcome = await DiscoverMediaChannel.RequestTitleAdded(_tmdb, _arr, tv, tmdbId, seasons, CancellationToken.None, known ? userId : null, user != null ? user.Name : null, isAdmin).ConfigureAwait(false);
+                        var msg = outcome.Item1;
                         DiscoverDiagnostics.Add("log.play.aanvraag_via_afspelen", ext, msg);
-                        if (known)
+                        if (known && !outcome.Item2)
+                        {
+                            // Stond er al in Radarr/Sonarr: geen eigen aanvraag, dus niet bewaren en de limiet niet gebruiken.
+                            RequestAccess.Release(reservedKey);
+                            reservedKey = null;
+                        }
+                        else if (known)
                         {
                             try
                             {

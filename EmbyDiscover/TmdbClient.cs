@@ -562,7 +562,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.tmdb.tmdb_titellogo_mislukt", key, ex.Message);
                 // Na een fout niets bewaren en de fout doorgeven: "geen logo" mag alleen gecachet worden als TMDB
                 // echt antwoordde zonder logo. TitleLogo cachet na een fout ook niet.
@@ -585,7 +585,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.tmdb.tmdb_logo_mislukt", key, ex.Message);
             }
             if (!string.IsNullOrEmpty(logo)) lock (LogoCache) { if (LogoCache.Count > 4000) { LogoCache.Clear(); } LogoCache[key] = logo; }
@@ -616,7 +616,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.tmdb.tmdb_logo_versies_mislukt", key, ex.Message);
             }
             return list;
@@ -677,7 +677,7 @@ namespace Emby.Plugins.Discover
                     return x;
                 }).ConfigureAwait(false);
             }
-            catch (OperationCanceledException) { throw; }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch { return null; }
         }
 
@@ -691,7 +691,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.tmdb.tmdb_extra_s_mislukt", (tv ? "tv/" : "film/"), id, ex.Message);
                 return null;
             }
@@ -767,7 +767,7 @@ namespace Emby.Plugins.Discover
             try { item = await Get<TmdbSeasonBrief>(path, "", lang, ct).ConfigureAwait(false); }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.tmdb.tmdb_seizoensbeschrijving_s_mislukt", id, seasonNumber, lang, ex.Message);
             }
 
@@ -790,7 +790,7 @@ namespace Emby.Plugins.Discover
                 }
                 catch (Exception ex)
                 {
-                    if (ex is OperationCanceledException) throw;
+                    if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                     DiscoverDiagnostics.Add("log.tmdb.tmdb_engelse_seizoensbeschrijving_s_mislukt", id, seasonNumber, ex.Message);
                 }
             }
@@ -811,7 +811,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.tmdb.tmdb_seizoensposter_s_seizoen_mislukt", id, seasonNumber, ex.Message);
             }
 
@@ -832,7 +832,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 DiscoverDiagnostics.Add("log.tmdb.tmdb_seizoensposter_s_afbeeldingen_mislukt", id, seasonNumber, ex.Message);
             }
             return null;
@@ -937,7 +937,7 @@ namespace Emby.Plugins.Discover
                     {
                         page = await Get<TmdbVideosPage>(a.Item1, a.Item2, a.Item3, ct).ConfigureAwait(false);
                     }
-                    catch (OperationCanceledException) { throw; }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                     catch (Exception ex)
                     {
                         lastError = ex;

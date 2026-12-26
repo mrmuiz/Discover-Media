@@ -45,7 +45,7 @@ namespace Emby.Plugins.Discover
             }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
+                if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                 failed = true;
             }
 
@@ -57,7 +57,7 @@ namespace Emby.Plugins.Discover
                     try { url = await FromFanart(json, tmdb, fanartKey, tv, tmdbId, ct).ConfigureAwait(false); }
                     catch (Exception ex)
                     {
-                        if (ex is OperationCanceledException) throw;
+                        if (ex is OperationCanceledException && ct.IsCancellationRequested) throw;
                         failed = true;
                         DiscoverDiagnostics.Add("log.logo.fanart_tv_logo_mislukt", (tv ? "t" : "m"), tmdbId, ex.Message);
                     }
