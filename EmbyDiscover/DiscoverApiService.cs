@@ -1555,6 +1555,8 @@ namespace Emby.Plugins.Discover
 
                 res.Success = true;
                 res.Status = 0;
+                // Weg uit Radarr/Sonarr (of er al niet meer in): ook de onthouden aanvragen van die titel wissen.
+                RequestStore.RemoveTitle(_json, tv, request.TmdbId);
                 res.Message = removed
                     ? DiscoverLanguage.T("api.removed_from") + ArrClient.ServiceName(tv)
                     : DiscoverLanguage.T("api.was_no_longer_in") + ArrClient.ServiceName(tv);

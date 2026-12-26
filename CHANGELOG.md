@@ -1,3 +1,9 @@
+## Version 1.4.2.39
+
+Stable release with the fixes of 1.4.2.37 and 1.4.2.38 and one more.
+
+- **Removing requests:** when a title is removed from Radarr/Sonarr, the remembered requests of that title are removed too. Before, an old record stayed behind: it counted for the request limit, could show up again in "My requests" and gave a user with delete rights the right to remove that title again later as "own request".
+
 ## Version 1.4.2.38 (beta)
 
 Beta with the rest of the fixes from the sixth review of the plugin (second and third round).

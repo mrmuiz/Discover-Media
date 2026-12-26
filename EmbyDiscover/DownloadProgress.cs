@@ -692,6 +692,26 @@ namespace Emby.Plugins.Discover
                 return Load(json).Requests.Where(r => r.UserId == uid).ToList();
             }
         }
+
+        /// <summary>
+        /// Wist alle aanvragen van een titel, van alle gebruikers. Na een verwijdering uit Radarr/Sonarr hoort er
+        /// geen oud record te blijven: dat gaf later weer het recht om die titel te verwijderen (als "eigen
+        /// aanvraag") en bleef meetellen voor de limiet en in "Mijn aanvragen".
+        /// </summary>
+        internal static void RemoveTitle(IJsonSerializer json, bool tv, int tmdbId)
+        {
+            if (tmdbId <= 0) return;
+            try
+            {
+                lock (Gate)
+                {
+                    var d = Load(json);
+                    var type = tv ? "tv" : "movie";
+                    if (d.Requests.RemoveAll(r => r.Type == type && r.TmdbId == tmdbId) > 0) Save(json);
+                }
+            }
+            catch (Exception ex) { DiscoverDiagnostics.Add("log.queue.aanvraag_onthouden_mislukt", ex.Message); }
+        }
     }
 
     // ---------- API ----------
