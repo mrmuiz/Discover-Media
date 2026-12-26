@@ -3,7 +3,7 @@
 Stable release: a clearer update check.
 
 - **Update check:** the plugin remembers GitHub's answer and asks with an ETag, so repeated checks use fewer requests.
-- **Error message:** when GitHub refuses the check, the Updates tab shows GitHub's own reason, or the reset time when the limit is reached, instead of only "HTTP 403".
+- **Error message:** when the GitHub limit is reached, the Updates tab shows the time it resets, instead of only "HTTP 403".
 
 ## Version 1.4.2.40
 
