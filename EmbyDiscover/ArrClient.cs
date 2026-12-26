@@ -898,7 +898,6 @@ namespace Emby.Plugins.Discover
                 lock (_v5Lock) { _hasV5 = true; _v5Checked = DateTime.UtcNow; }
                 return result;
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex)
             {
                 bool v5Missing = ex is HttpRequestException && ex.Message.StartsWith("404", StringComparison.Ordinal);
