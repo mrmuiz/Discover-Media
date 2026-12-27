@@ -37,8 +37,8 @@ namespace Emby.Plugins.Discover
         private static bool _lastErrorBeta;
         private static bool _cacheBeta;
         // ETag van de laatste geslaagde GitHub-antwoord: bij "niet gewijzigd" (304) hoeven we niets opnieuw te downloaden.
-        private static string _etag;
-        private static string _etagBody;
+        // (ETag, body) samen in één waarde, zodat een lezer nooit een nieuwe ETag met een oude body ziet.
+        private static Tuple<string, string> _cachedRelease;
 
         /// <summary>Fout bij GitHub. Is de limiet op, dan met het tijdstip waarop die weer vrij is.</summary>
         private static Exception GitHubError(HttpResponseMessage resp)
@@ -97,16 +97,17 @@ namespace Emby.Plugins.Discover
             {
                 var url = "https://api.github.com/repos/" + Repo + "/releases?per_page=30";
                 var req = new HttpRequestMessage(HttpMethod.Get, url);
-                if (_etag != null && _etagBody != null) req.Headers.TryAddWithoutValidation("If-None-Match", _etag);
+                var cached = _cachedRelease;
+                if (cached != null) req.Headers.TryAddWithoutValidation("If-None-Match", cached.Item1);
                 using (var resp = await Http.SendAsync(req, ct).ConfigureAwait(false))
                 {
                     string body;
-                    if (resp.StatusCode == System.Net.HttpStatusCode.NotModified && _etagBody != null) body = _etagBody;
+                    if (resp.StatusCode == System.Net.HttpStatusCode.NotModified && cached != null) body = cached.Item2;
                     else
                     {
                         body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
                         if (!resp.IsSuccessStatusCode) throw GitHubError(resp);
-                        if (resp.Headers.ETag != null) { _etag = resp.Headers.ETag.ToString(); _etagBody = body; }
+                        if (resp.Headers.ETag != null) _cachedRelease = Tuple.Create(resp.Headers.ETag.ToString(), body);
                     }
                     var releases = Json.DeserializeFromString<List<GhRelease>>(body) ?? new List<GhRelease>();
                     var all = releases

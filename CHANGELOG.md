@@ -1,3 +1,10 @@
+## Version 1.4.2.42
+
+Stable release: fixes from the sixth review.
+
+- **Sonarr v5:** a slow lookup that times out is no longer repeated on v3, so calls no longer take up to 30 seconds longer.
+- **Update check:** the cached release list and its ETag are stored together, so a concurrent check cannot show an outdated list.
+
 ## Version 1.4.2.41
 
 Stable release: a clearer update check.
