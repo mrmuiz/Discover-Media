@@ -228,7 +228,11 @@ namespace Emby.Plugins.Discover
                         var err = r.Error ?? "";
                         bool notFound = err.IndexOf("not found", StringComparison.OrdinalIgnoreCase) >= 0
                             || err.IndexOf("incorrect imdb id", StringComparison.OrdinalIgnoreCase) >= 0;
-                        if (!notFound) throw new InvalidOperationException("OMDb: " + (err.Length > 0 ? err : "?"));
+                        // Alleen een dag- of sleutelfout wordt niet bewaard. Andere permanente fouten blijven
+                        // (leeg) in de cache, zodat OMDb niet bij elke popup opnieuw wordt aangeroepen.
+                        bool quota = err.IndexOf("limit", StringComparison.OrdinalIgnoreCase) >= 0
+                            || err.IndexOf("API key", StringComparison.OrdinalIgnoreCase) >= 0;
+                        if (!notFound && quota) throw new InvalidOperationException("OMDb: " + (err.Length > 0 ? err : "?"));
                     }
                     return one;
                 }).ConfigureAwait(false);

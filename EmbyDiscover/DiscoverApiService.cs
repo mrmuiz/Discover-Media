@@ -1536,6 +1536,14 @@ namespace Emby.Plugins.Discover
                     var all = RequestStore.All(_json);
                     bool mine = all.Any(r => r.UserId == uid && r.Type == type && r.TmdbId == request.TmdbId);
                     bool others = all.Any(r => r.UserId != uid && r.Type == type && r.TmdbId == request.TmdbId);
+                    if (mine && !others && string.Equals(Plugin.GetCurrentConfiguration().RequestService, "seerr", StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Discover-aanvragen gaan via Seerr: ook de Seerr-aanvragen voor deze titel controleren.
+                        // Niet te koppelen gebruiker of een andere aanvrager = niet verwijderen (fail-closed).
+                        var mapped = await SeerrClient.MapUser(_json, user.Id, CancellationToken.None).ConfigureAwait(false);
+                        var seerrIds = await SeerrClient.GetRequesterIds(_json, request.TmdbId, tv, CancellationToken.None).ConfigureAwait(false);
+                        others = !mapped.HasValue || seerrIds.Any(id => id != mapped.Value);
+                    }
                     if (!mine || others)
                     {
                         res.Message = DiscoverLanguage.T("api.delete_only_own_requests");

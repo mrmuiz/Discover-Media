@@ -58,6 +58,10 @@ namespace Emby.Plugins.Discover
     public class SeerrMediaInfoHolder { public SeerrMediaDto mediaInfo { get; set; } }
     /// <summary>Aanvraag zoals Seerr hem teruggeeft: status 1 = wacht op goedkeuring, 2 = goedgekeurd.</summary>
     public class SeerrRequestDto { public int id { get; set; } public int status { get; set; } }
+    public class SeerrReqMedia { public int tmdbId { get; set; } public string mediaType { get; set; } }
+    public class SeerrReqUser { public int id { get; set; } }
+    public class SeerrReqFull { public SeerrReqMedia media { get; set; } public SeerrReqUser requestedBy { get; set; } }
+    public class SeerrReqPage { public List<SeerrReqFull> results { get; set; } }
 
     /// <summary>
     /// Aanvragen via Seerr in plaats van rechtstreeks naar Radarr/Sonarr. Seerr beheert zelf zijn Radarr- en
@@ -279,6 +283,28 @@ namespace Emby.Plugins.Discover
                 .Where(m => IsTv(m) == tv && Known(m.status))
                 .Select(m => new RecentEntry { TmdbId = m.tmdbId, HasFile = HasFiles(m.status), Added = m.createdAt })
                 .ToList();
+        }
+
+        /// <summary>Seerr-gebruikers-id van iedere aanvraag voor deze titel (voor de verwijdercontrole). -1 = onbekend.</summary>
+        internal static async Task<List<int>> GetRequesterIds(IJsonSerializer json, int tmdbId, bool tv, CancellationToken ct)
+        {
+            var ids = new List<int>();
+            const int take = 100;
+            for (int page = 0; page < 100; page++)
+            {
+                var text = await GetOk(json, "/request?take=" + take + "&skip=" + (page * take) + "&filter=all", ct).ConfigureAwait(false);
+                var p = json.DeserializeFromString<SeerrReqPage>(text);
+                if (p == null || p.results == null || p.results.Count == 0) break;
+                foreach (var r in p.results)
+                {
+                    if (r == null || r.media == null || r.media.tmdbId != tmdbId) continue;
+                    bool isTv = string.Equals(r.media.mediaType, "tv", StringComparison.OrdinalIgnoreCase);
+                    if (isTv != tv) continue;
+                    ids.Add(r.requestedBy != null ? r.requestedBy.id : -1);
+                }
+                if (p.results.Count < take) break;
+            }
+            return ids;
         }
 
         // ---------- Gebruikers: Emby-gebruiker -> Seerr-gebruiker ----------

@@ -1,3 +1,10 @@
+## Version 1.4.2.43
+
+Stable release: the last open points from the review.
+
+- **Removing requests:** with Seerr, a user can only remove a title when they are the only requester in Seerr as well as in Discover. Requests made directly in Seerr by someone else now block removal.
+- **OMDb:** permanent errors (for example "movie not found" style answers other than the known ones) are no longer asked again on every popup opening. Quota and key errors are still not kept.
+
 ## Version 1.4.2.42
 
 Stable release: fixes from the sixth review.
