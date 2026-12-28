@@ -1,3 +1,12 @@
+## Version 1.4.2.44
+
+Stable release: fixes from the seventh review.
+
+- **Sonarr v3 without v5:** a v5 lookup that hangs now falls back to v3 again. Writes are still never repeated after a timeout.
+- **Seerr:** after a successful user-list fetch, the "Seerr unreachable" state is cleared at once.
+- **Removing requests:** if too many Seerr requests exist to check them all, removal is refused instead of trusting an incomplete list.
+- **Links:** only https links are used as a link target in the Discover page.
+
 ## Version 1.4.2.43
 
 Stable release: the last open points from the review.

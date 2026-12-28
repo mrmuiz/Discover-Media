@@ -290,11 +290,12 @@ namespace Emby.Plugins.Discover
         {
             var ids = new List<int>();
             const int take = 100;
+            bool complete = false;
             for (int page = 0; page < 100; page++)
             {
                 var text = await GetOk(json, "/request?take=" + take + "&skip=" + (page * take) + "&filter=all", ct).ConfigureAwait(false);
                 var p = json.DeserializeFromString<SeerrReqPage>(text);
-                if (p == null || p.results == null || p.results.Count == 0) break;
+                if (p == null || p.results == null || p.results.Count == 0) { complete = true; break; }
                 foreach (var r in p.results)
                 {
                     if (r == null || r.media == null || r.media.tmdbId != tmdbId) continue;
@@ -302,8 +303,10 @@ namespace Emby.Plugins.Discover
                     if (isTv != tv) continue;
                     ids.Add(r.requestedBy != null ? r.requestedBy.id : -1);
                 }
-                if (p.results.Count < take) break;
+                if (p.results.Count < take) { complete = true; break; }
             }
+            // Te veel aanvragen om alles te lezen: liever niet verwijderen dan op een onvolledige lijst vertrouwen.
+            if (!complete) throw new InvalidOperationException(DiscoverLanguage.T("seerr.unreachable"));
             return ids;
         }
 
@@ -358,6 +361,7 @@ namespace Emby.Plugins.Discover
                         {
                             _users = users = map;
                             _usersAt = DateTime.UtcNow;
+                            _usersFailedAt = DateTime.MinValue; // na een geslaagde ophaling is de storing voorbij
                         }
                         else
                         {

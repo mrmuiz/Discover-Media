@@ -903,8 +903,9 @@ namespace Emby.Plugins.Discover
                 bool v5Missing = ex is HttpRequestException && ex.Message.StartsWith("404", StringComparison.Ordinal);
                 // Een schrijfactie gaat alleen naar v3 als v5 een 404 gaf (onbekend endpoint). Bij elke andere fout kan de
                 // actie al verwerkt zijn; die dan opnieuw sturen zou een toevoeging of zoekopdracht dubbel doen.
-                // Een time-out of annulering is geen reden om het op v3 opnieuw te proberen (dat kostte tot 30 s extra).
-                if (ex is OperationCanceledException) throw;
+                // Een GET met time-out valt terug op v3 (een v3-Sonarr waarvan het v5-endpoint hangt, blijft dan werken).
+                // Schrijfacties worden bij een time-out nooit opnieuw gestuurd.
+                if (ex is OperationCanceledException && method != HttpMethod.Get) throw;
                 if (!v5Missing && method != HttpMethod.Get) throw;
                 // Mislukt v5 maar lukt v3, dan kent deze Sonarr v5 niet; mislukt v3 ook, dan lag het niet aan de versie.
                 var result = await Send(method, cfg.SonarrUrl, cfg.SonarrApiKey, "/api/v3" + path, body, CancellationToken.None).ConfigureAwait(false);

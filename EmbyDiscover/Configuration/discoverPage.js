@@ -2752,7 +2752,7 @@ function dcBottomBarOffset(self) {
             }
             // Tv: externe sites openen in de app zelf en je komt niet meer terug; daar alleen de Emby-link.
             h += '<div class="dcTLinks">' + (isTvClient ? [] : r.Links || []).map(function(l) {
-                return '<a class="dcTLink" target="_blank" rel="noopener" title="' + esc(l.Name) + '" href="' + esc(l.Url) + '">' + (favImg(l.Name) || esc(l.Name)) + "</a>"
+                return '<a class="dcTLink" target="_blank" rel="noopener" title="' + esc(l.Name) + '" href="' + (/^https:\/\//i.test(l.Url || "") ? esc(l.Url) : "#") + '">' + (favImg(l.Name) || esc(l.Name)) + "</a>"
             }).join("") + "</div>";
             infoEl.innerHTML = h;
             infoEl.classList.add("dcTable");
