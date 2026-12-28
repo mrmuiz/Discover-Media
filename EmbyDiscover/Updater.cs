@@ -99,6 +99,8 @@ namespace Emby.Plugins.Discover
                 var req = new HttpRequestMessage(HttpMethod.Get, url);
                 var cached = _cachedRelease;
                 if (cached != null) req.Headers.TryAddWithoutValidation("If-None-Match", cached.Item1);
+                var token = Plugin.GetCurrentConfiguration().GitHubToken;
+                if (!string.IsNullOrWhiteSpace(token)) req.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token.Trim());
                 using (var resp = await Http.SendAsync(req, ct).ConfigureAwait(false))
                 {
                     string body;

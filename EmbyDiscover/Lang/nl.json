@@ -181,6 +181,8 @@
   "cfg.lbl_chkShowTitleLogo": "Titellogo bovenaan de popup (anders de titel als tekst)",
   "cfg.lbl_chkUpdateAuto": "Nieuwe versie automatisch installeren (op de tijd van de geplande taak, standaard 04:00)",
   "cfg.lbl_chkUpdateBeta": "Ook testversies (beta)",
+  "cfg.lbl_txtGitHubToken": "GitHub-token (optioneel)",
+  "cfg.desc_txtGitHubToken": "Optioneel. Verhoogt de GitHub-limiet voor de updatecontrole. Een token zonder extra rechten is genoeg.",
   "cfg.lbl_chkUpdateCheck": "Dagelijks controleren of er een nieuwe versie is",
   "cfg.lbl_chkUpdateRestart": "Na een automatische update Emby zelf herstarten (alleen als niemand iets kijkt)",
   "cfg.lbl_numCardDays": "Kaartclips bewaren (dagen, 0 = onbeperkt)",

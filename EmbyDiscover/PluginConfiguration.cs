@@ -48,6 +48,8 @@ namespace Emby.Plugins.Discover
         public bool SeerrArrStatus { get; set; } = false;
         public string SeerrUrl { get; set; } = "";
         public string SeerrApiKey { get; set; } = "";
+        /// <summary>Optioneel GitHub-token voor de updatecontrole (5000 aanvragen per uur i.p.v. 60). Geen extra rechten nodig.</summary>
+        public string GitHubToken { get; set; } = "";
 
         /// <summary>Ombi: adres van de server, bijvoorbeeld http://192.168.1.10:5000.</summary>
         public string OmbiUrl { get; set; } = "";

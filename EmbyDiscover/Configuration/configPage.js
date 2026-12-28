@@ -271,6 +271,8 @@ define(['emby-input', 'emby-button', 'emby-select', 'emby-checkbox'], function (
         'lbl_chkUpdateCheck',
         'lbl_chkUpdateBeta',
         'desc_chkUpdateBeta',
+        'lbl_txtGitHubToken',
+        'desc_txtGitHubToken',
         'lbl_chkUpdateAuto',
         'lbl_chkUpdateRestart',
         'desc_chkUpdateRestart',
@@ -1477,6 +1479,7 @@ var FLAGS = {
                 : 'arr';
             setUrlValue(view, 'txtSeerrUrl', c.SeerrUrl);
             el(view, 'txtSeerrKey').value = c.SeerrApiKey || '';
+            el(view, 'txtGitHubToken').value = c.GitHubToken || '';
             setUrlValue(view, 'txtOmbiUrl', c.OmbiUrl);
             el(view, 'txtOmbiKey').value = c.OmbiApiKey || '';
             setUrlValue(view, 'txtSabUrl', c.SabUrl);
@@ -1575,6 +1578,7 @@ var FLAGS = {
             c.SeerrArrStatus = svc === 'seerr-arr' || svc === 'ombi-arr';
             c.SeerrUrl = urlValue(view, 'txtSeerrUrl');
             c.SeerrApiKey = el(view, 'txtSeerrKey').value.trim();
+            c.GitHubToken = el(view, 'txtGitHubToken').value.trim();
             c.OmbiUrl = urlValue(view, 'txtOmbiUrl');
             c.OmbiApiKey = el(view, 'txtOmbiKey').value.trim();
             c.SabUrl = urlValue(view, 'txtSabUrl');

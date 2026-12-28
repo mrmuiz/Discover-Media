@@ -1,3 +1,9 @@
+## Version 1.4.2.45
+
+Stable release: optional GitHub token for the update check.
+
+- **Settings:** new optional field "GitHub token" under Updates. With a token, the update check gets 5000 requests per hour instead of 60. No extra rights are needed for this public repository.
+
 ## Version 1.4.2.44
 
 Stable release: fixes from the seventh review.

@@ -156,6 +156,12 @@
                     </label>
                     <div class="fieldDescription" id="desc_chkUpdateBeta">Test versions are newer but less tested.</div>
                 </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" id="lbl_txtGitHubToken" for="txtGitHubToken">GitHub token (optional)</label>
+                    <input is="emby-input" type="password" id="txtGitHubToken" autocomplete="new-password" spellcheck="false" />
+                    <button is="emby-button" type="button" class="paper-icon-button-light btnToggleKey" data-target="txtGitHubToken" title="Tonen" aria-label="Tonen"><i class="md-icon">visibility</i></button>
+                    <div class="fieldDescription" id="desc_txtGitHubToken">Optional. Raises the GitHub limit for update checks. A token without extra rights is enough.</div>
+                </div>
                 <div class="checkboxContainer">
                     <label class="emby-checkbox-label">
                         <input is="emby-checkbox" type="checkbox" id="chkUpdateAuto" />

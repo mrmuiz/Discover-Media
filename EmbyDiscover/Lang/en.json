@@ -181,6 +181,8 @@
   "cfg.lbl_chkShowTitleLogo": "Title logo at the top of the popup (otherwise the title as text)",
   "cfg.lbl_chkUpdateAuto": "Install new versions automatically (at the scheduled task time, 04:00 by default)",
   "cfg.lbl_chkUpdateBeta": "Include test versions (beta)",
+  "cfg.lbl_txtGitHubToken": "GitHub token (optional)",
+  "cfg.desc_txtGitHubToken": "Optional. Raises the GitHub limit for update checks. A token without extra rights is enough.",
   "cfg.lbl_chkUpdateCheck": "Check daily for a new version",
   "cfg.lbl_chkUpdateRestart": "Restart Emby by itself after an automatic update (only when nobody is watching)",
   "cfg.lbl_numCardDays": "Keep card clips (days, 0 = unlimited)",
