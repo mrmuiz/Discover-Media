@@ -3127,21 +3127,23 @@ function dcBottomBarOffset(self) {
             if (!img._pinchBound) {
                 img._pinchBound = true;
                 var pinchDist = 0, pinchStart = 1;
+                var open = function() { return img.classList.contains("dcPosterOpen") };
                 var dist = function(t) { var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY; return Math.sqrt(dx * dx + dy * dy) };
-                img.addEventListener("touchstart", function(e) {
-                    if (!img.classList.contains("dcPosterOpen") || e.touches.length !== 2) return;
+                // Vastleggen op document (capture), zodat een tussenliggende handler de twee vingers niet opslokt.
+                document.addEventListener("touchstart", function(e) {
+                    if (!open() || e.touches.length !== 2) return;
                     pinchDist = dist(e.touches); pinchStart = img._pinchScale || 1; img._pinchMoved = false;
-                }, { passive: true });
-                img.addEventListener("touchmove", function(e) {
-                    if (!img.classList.contains("dcPosterOpen") || e.touches.length !== 2 || !pinchDist) return;
-                    e.preventDefault();
+                }, { capture: true, passive: true });
+                document.addEventListener("touchmove", function(e) {
+                    if (!open() || e.touches.length !== 2 || !pinchDist) return;
+                    e.preventDefault(); e.stopPropagation();
                     var s2 = Math.min(4, Math.max(1, pinchStart * dist(e.touches) / pinchDist));
-                    img._pinchScale = s2; img._pinchMoved = s2 !== pinchStart || img._pinchMoved;
+                    img._pinchScale = s2; img._pinchMoved = true;
                     img.style.transform = "scale(" + s2 + ")";
-                }, { passive: false });
-                img.addEventListener("touchend", function(e) {
+                }, { capture: true, passive: false });
+                document.addEventListener("touchend", function(e) {
                     if (e.touches.length < 2) { pinchDist = 0; if (img._pinchScale <= 1.01) { img._pinchScale = 1; img.style.transform = "" } }
-                });
+                }, { capture: true, passive: true });
             }
             img.src = i.Poster || "";
             img.style.visibility = i.Poster ? "visible" : "hidden";

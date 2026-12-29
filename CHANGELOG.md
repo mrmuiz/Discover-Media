@@ -1,3 +1,9 @@
+## Version 1.4.2.52 (beta)
+
+Beta release: pinch to enlarge the poster works again on phones.
+
+- **Detail popup:** two-finger pinch on the enlarged poster is caught before the page sees it.
+
 ## Version 1.4.2.51 (beta)
 
 Beta release: tap or pinch to enlarge the poster on phones.
