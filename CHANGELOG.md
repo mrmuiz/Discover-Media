@@ -1,3 +1,9 @@
+## Version 1.4.2.50 (beta)
+
+Beta release: larger poster in the detail popup on phones.
+
+- **Detail popup:** on phones the poster is larger and centered above the title.
+
 ## Version 1.4.2.49
 
 Stable release: review fixes, follow-up.
