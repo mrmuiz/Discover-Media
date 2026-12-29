@@ -3491,7 +3491,7 @@ function dcBottomBarOffset(self) {
                     ob.setAttribute("data-id", libId);
                     ob.classList.add("show");
                     addEmbyLink()
-                });
+                }).catch(function() {});
                 return
             }
             findLibraryItem(i).then(function(libId) {
@@ -3507,6 +3507,8 @@ function dcBottomBarOffset(self) {
                     return
                 }
                 openChannelItem(i, oseq)
+            }).catch(function() {
+                if (oseq === openSeq) { openChannelItem(i, oseq) }
             })
         }
 

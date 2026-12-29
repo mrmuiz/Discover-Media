@@ -1,3 +1,11 @@
+## Version 1.4.2.49
+
+Stable release: review fixes, follow-up.
+
+- **Sonarr:** after a time-out on the v5 API, v3 is used for an hour, so each request does not wait for the time-out again.
+- **Cards:** when the library lookup fails, the popup falls back to the channel view instead of doing nothing.
+- **Threads:** shared Seerr and Sonarr caches are read safely across threads.
+
 ## Version 1.4.2.48
 
 Stable release: review fixes and "Partially available" series.

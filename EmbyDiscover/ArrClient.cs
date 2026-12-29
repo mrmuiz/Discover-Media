@@ -44,7 +44,7 @@ namespace Emby.Plugins.Discover
         private static Dictionary<int, Dictionary<int, SonarrSeasonDto>> _seriesSeasonCache =
             new Dictionary<int, Dictionary<int, SonarrSeasonDto>>();
         private static HashSet<int> _seriesTvdbIds = new HashSet<int>();
-        private static HashSet<int> _seriesPartial = new HashSet<int>();
+        private static volatile HashSet<int> _seriesPartial = new HashSet<int>();
 
         /// <summary>Serie staat in Sonarr met een deel van de (uitgezonden) afleveringen. Gevuld door GetSeriesStates.</summary>
         public static bool IsPartial(int tmdbId) { lock (_seriesCacheLock) { return _seriesPartial.Contains(tmdbId); } }
@@ -914,7 +914,8 @@ namespace Emby.Plugins.Discover
                 // Mislukt v5 maar lukt v3, dan kent deze Sonarr v5 niet; mislukt v3 ook, dan lag het niet aan de versie.
                 var result = await Send(method, cfg.SonarrUrl, cfg.SonarrApiKey, "/api/v3" + path, body, CancellationToken.None).ConfigureAwait(false);
                 // Alleen een 404 op v5 betekent dat deze Sonarr v5 niet kent; een tijdelijke fout onthouden we niet.
-                if (v5Missing) lock (_v5Lock) { _hasV5 = false; _v5Checked = DateTime.UtcNow; }
+                // Een time-out op v5 telt ook: dan onthouden we v3 een uur, zodat elke aanroep de time-out niet opnieuw betaalt.
+                if (v5Missing || ex is OperationCanceledException) lock (_v5Lock) { _hasV5 = false; _v5Checked = DateTime.UtcNow; }
                 return result;
             }
         }

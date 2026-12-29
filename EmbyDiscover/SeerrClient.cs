@@ -85,10 +85,10 @@ namespace Emby.Plugins.Discover
             return Enabled && _pending.TryGetValue((tv ? "t:" : "m:") + tmdbId, out v) && v;
         }
 
-        private static List<SeerrMediaDto> _media;
+        private static volatile List<SeerrMediaDto> _media;
         private static DateTime _mediaAt;
         private static int _mediaGen;
-        private static Dictionary<string, int> _users;
+        private static volatile Dictionary<string, int> _users;
         private static DateTime _usersAt;
         // Wanneer het laatst het ophalen van de gebruikerslijst mislukte (om een storing te melden, niet 'niet gekoppeld').
         private static DateTime _usersFailedAt = DateTime.MinValue;
