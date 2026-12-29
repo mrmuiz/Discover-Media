@@ -1084,8 +1084,7 @@ namespace Emby.Plugins.Discover
                 try { res.Logo = await logoTask.ConfigureAwait(false); } catch (Exception ex) {  }
                 if (x == null) return res;
                 var states = await SafeStates(tv).ConfigureAwait(false);
-                bool hasFiles;
-                if (tv && states.TryGetValue(request.TmdbId, out hasFiles) && hasFiles && ArrClient.IsPartial(request.TmdbId))
+                if (tv && ArrClient.IsPartial(request.TmdbId))
                     res.Lines.Add(DiscoverLanguage.T("api.u2713_partially_available"));
                 Tuple<string, DateTime?> next = null;
                 if (tv && Plugin.GetCurrentConfiguration().ShowNextEpisode && x.next_episode_to_air == null)

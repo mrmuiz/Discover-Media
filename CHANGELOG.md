@@ -1,3 +1,9 @@
+## Version 1.4.2.47
+
+Stable release: partly available series.
+
+- **Cards:** a series that is only partly in your library no longer shows "Available" on the card; it shows "Requested" until all of it is there. The detail page still shows "Partially available".
+
 ## Version 1.4.2.46
 
 Stable release: fixes from the eighth review.

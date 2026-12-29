@@ -242,7 +242,8 @@ namespace Emby.Plugins.Discover
         {
             var dict = new Dictionary<int, bool>();
             foreach (var m in await GetMedia(json, ct).ConfigureAwait(false))
-                if (IsTv(m) == tv && Known(m.status)) dict[m.tmdbId] = HasFiles(m.status);
+                // Bij series telt alleen "beschikbaar" (5) als volledig; "gedeeltelijk" (4) blijft apart (zie GetPartial).
+                if (IsTv(m) == tv && Known(m.status)) dict[m.tmdbId] = tv ? m.status == 5 : HasFiles(m.status);
             return dict;
         }
 
