@@ -1,3 +1,10 @@
+## Version 1.4.2.46
+
+Stable release: fixes from the eighth review.
+
+- **GitHub token:** an invalid or revoked token no longer breaks the update check. The check retries once without the token. A token with spaces is not used.
+- **Seerr:** an unreadable answer from Seerr counts as unreachable, not as "no requests", so removal is refused in that case.
+
 ## Version 1.4.2.45
 
 Stable release: optional GitHub token for the update check.

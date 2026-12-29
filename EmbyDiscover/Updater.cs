@@ -99,9 +99,20 @@ namespace Emby.Plugins.Discover
                 var req = new HttpRequestMessage(HttpMethod.Get, url);
                 var cached = _cachedRelease;
                 if (cached != null) req.Headers.TryAddWithoutValidation("If-None-Match", cached.Item1);
-                var token = Plugin.GetCurrentConfiguration().GitHubToken;
-                if (!string.IsNullOrWhiteSpace(token)) req.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token.Trim());
-                using (var resp = await Http.SendAsync(req, ct).ConfigureAwait(false))
+                // Een token met spaties of tekens die niet in een header mogen, wordt niet gebruikt (anoniem blijft werken).
+                var token = (Plugin.GetCurrentConfiguration().GitHubToken ?? "").Trim();
+                bool hasToken = token.Length > 0 && token.IndexOf(' ') < 0 && token.IndexOf('\t') < 0;
+                if (hasToken) req.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token);
+                var first = await Http.SendAsync(req, ct).ConfigureAwait(false);
+                if (first.StatusCode == System.Net.HttpStatusCode.Unauthorized && hasToken)
+                {
+                    // Ingetrokken of ongeldig token: één keer anoniem opnieuw proberen, zodat de controle niet stilvalt.
+                    first.Dispose();
+                    var anon = new HttpRequestMessage(HttpMethod.Get, url);
+                    if (cached != null) anon.Headers.TryAddWithoutValidation("If-None-Match", cached.Item1);
+                    first = await Http.SendAsync(anon, ct).ConfigureAwait(false);
+                }
+                using (var resp = first)
                 {
                     string body;
                     if (resp.StatusCode == System.Net.HttpStatusCode.NotModified && cached != null) body = cached.Item2;

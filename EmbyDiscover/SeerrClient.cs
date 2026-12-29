@@ -295,7 +295,9 @@ namespace Emby.Plugins.Discover
             {
                 var text = await GetOk(json, "/request?take=" + take + "&skip=" + (page * take) + "&filter=all", ct).ConfigureAwait(false);
                 var p = json.DeserializeFromString<SeerrReqPage>(text);
-                if (p == null || p.results == null || p.results.Count == 0) { complete = true; break; }
+                // Een antwoord zonder lijst is géén "geen aanvragen": dat is een storing (fail-closed).
+                if (p == null || p.results == null) throw new InvalidOperationException(DiscoverLanguage.T("seerr.unreachable"));
+                if (p.results.Count == 0) { complete = true; break; }
                 foreach (var r in p.results)
                 {
                     if (r == null || r.media == null || r.media.tmdbId != tmdbId) continue;
