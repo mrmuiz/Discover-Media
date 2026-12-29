@@ -1,3 +1,9 @@
+## Version 1.4.2.53 (beta)
+
+Beta release: pinch zoom removed again; tap still enlarges the poster on phones.
+
+- **Detail popup:** tap the poster to see it full screen, tap again to go back.
+
 ## Version 1.4.2.52 (beta)
 
 Beta release: pinch to enlarge the poster works again on phones.

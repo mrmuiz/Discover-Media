@@ -3118,33 +3118,7 @@ function dcBottomBarOffset(self) {
             overlay.querySelector(".dcModalBack").style.backgroundImage = i.Backdrop ? "url(" + i.Backdrop + ")" : "none";
             var img = overlay.querySelector(".dcModalPoster");
             img.classList.remove("dcPosterOpen");
-            img.style.transform = "";
-            img._pinchScale = 1;
-            img.onclick = function() {
-                if (img._pinchMoved) { img._pinchMoved = false; return }
-                if (i.Poster) { img.classList.toggle("dcPosterOpen"); img.style.transform = "" }
-            };
-            if (!img._pinchBound) {
-                img._pinchBound = true;
-                var pinchDist = 0, pinchStart = 1;
-                var open = function() { return img.classList.contains("dcPosterOpen") };
-                var dist = function(t) { var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY; return Math.sqrt(dx * dx + dy * dy) };
-                // Vastleggen op document (capture), zodat een tussenliggende handler de twee vingers niet opslokt.
-                document.addEventListener("touchstart", function(e) {
-                    if (!open() || e.touches.length !== 2) return;
-                    pinchDist = dist(e.touches); pinchStart = img._pinchScale || 1; img._pinchMoved = false;
-                }, { capture: true, passive: true });
-                document.addEventListener("touchmove", function(e) {
-                    if (!open() || e.touches.length !== 2 || !pinchDist) return;
-                    e.preventDefault(); e.stopPropagation();
-                    var s2 = Math.min(4, Math.max(1, pinchStart * dist(e.touches) / pinchDist));
-                    img._pinchScale = s2; img._pinchMoved = true;
-                    img.style.transform = "scale(" + s2 + ")";
-                }, { capture: true, passive: false });
-                document.addEventListener("touchend", function(e) {
-                    if (e.touches.length < 2) { pinchDist = 0; if (img._pinchScale <= 1.01) { img._pinchScale = 1; img.style.transform = "" } }
-                }, { capture: true, passive: true });
-            }
+            img.onclick = function() { if (i.Poster) img.classList.toggle("dcPosterOpen") };
             img.src = i.Poster || "";
             img.style.visibility = i.Poster ? "visible" : "hidden";
             var titleEl = overlay.querySelector(".dcModalTitle");
