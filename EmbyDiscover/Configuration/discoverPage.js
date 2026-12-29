@@ -62,6 +62,7 @@ function dcBottomBarOffset(self) {
         "btn.delete": "Delete",
         "btn.delete_failed_only_administrators_can_do": "Delete failed (only administrators can do this).",
         "btn.downloading": "Downloading",
+        "btn.partially_available": "Partially available",
         "btn.previous": "Previous",
         "btn.queued": "Queued",
         "btn.running_script": "Running script",

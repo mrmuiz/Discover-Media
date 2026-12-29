@@ -454,6 +454,7 @@
         "btn.network": "Network",
         "btn.not_found": "Not found",
         "btn.original_language": "Original Language",
+        "btn.partially_available": "Partially available",
         "btn.previous": "Previous",
         "btn.production_country": "Production Country",
         "btn.queued": "Queued",
