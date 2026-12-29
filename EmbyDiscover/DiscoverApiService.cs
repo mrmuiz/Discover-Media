@@ -1290,7 +1290,7 @@ namespace Emby.Plugins.Discover
                 var states = await SafeStates(tv).ConfigureAwait(false);
                 int status = 0;
                 bool hasFiles;
-                if (states.TryGetValue(hit.id, out hasFiles)) status = hasFiles ? 2 : 1;
+                if (states.TryGetValue(hit.id, out hasFiles)) status = ArrClient.CardStatus(tv, hit.id, hasFiles);
 
                 res.Found = true;
                 res.Type = tv ? "tv" : "movie";
@@ -1535,7 +1535,10 @@ namespace Emby.Plugins.Discover
                     var all = RequestStore.All(_json);
                     bool mine = all.Any(r => r.UserId == uid && r.Type == type && r.TmdbId == request.TmdbId);
                     bool others = all.Any(r => r.UserId != uid && r.Type == type && r.TmdbId == request.TmdbId);
-                    if (mine && !others && string.Equals(Plugin.GetCurrentConfiguration().RequestService, "seerr", StringComparison.OrdinalIgnoreCase))
+                    bool seerrMode = string.Equals(Plugin.GetCurrentConfiguration().RequestService, "seerr", StringComparison.OrdinalIgnoreCase);
+                    // Buiten Seerr kan niet worden gecontroleerd wie er nog meer aanvraagt: dan niet verwijderen (fail-closed).
+                    if (!seerrMode) others = true;
+                    if (mine && !others && seerrMode)
                     {
                         // Discover-aanvragen gaan via Seerr: ook de Seerr-aanvragen voor deze titel controleren.
                         // Niet te koppelen gebruiker of een andere aanvrager = niet verwijderen (fail-closed).
@@ -1635,7 +1638,7 @@ namespace Emby.Plugins.Discover
         internal static DiscoverItemDto ToDto(TmdbItem i, bool tv, Dictionary<int, bool> states)
         {
             int status = 0;
-            if (states != null && states.TryGetValue(i.id, out var hasFiles)) status = hasFiles ? 2 : 1;
+            if (states != null && states.TryGetValue(i.id, out var hasFiles)) status = ArrClient.CardStatus(tv, i.id, hasFiles);
 
             return new DiscoverItemDto
             {

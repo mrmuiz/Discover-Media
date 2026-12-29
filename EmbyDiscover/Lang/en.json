@@ -35,6 +35,7 @@
   "arr.sonarr_is_not_configured": "Sonarr is not configured.",
   "btn.aired": "Aired",
   "btn.available": "Available",
+  "btn.partially_available": "Partially available",
   "btn.cancel_request": "Cancel request",
   "btn.cast": "Cast",
   "btn.choose_which_seasons_to_request": "Choose which seasons to request.",

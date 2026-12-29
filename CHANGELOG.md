@@ -1,3 +1,14 @@
+## Version 1.4.2.48
+
+Stable release: review fixes and "Partially available" series.
+
+- **Cards:** a series that is only partly in your library shows "Partially available" (new label, Dutch "Deels beschikbaar"). Its request button stays on, so the missing seasons can be requested.
+- **Sonarr:** a series counts as available only when all its episodes are there, also without Seerr or Ombi.
+- **Seerr:** an unreadable media answer counts as unreachable instead of "no requests".
+- **Removal:** outside Seerr, users without admin rights can no longer remove requests. Admins are not affected.
+- **Blocked users:** a user whose id cannot be read is refused when a block list is set.
+- **Emby:** a series that is in Emby is no longer shown as available by default.
+
 ## Version 1.4.2.47
 
 Stable release: partly available series.

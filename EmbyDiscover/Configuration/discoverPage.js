@@ -401,7 +401,7 @@ function dcBottomBarOffset(self) {
         }
 
         function statusIcon(st) {
-            return st === 2 ? "&#10003;" : st === 1 ? "&#9203;" : ""
+            return st === 2 ? "&#10003;" : st === 4 ? "&#9680;" : st === 1 ? "&#9203;" : ""
         }
         var queue = {};
         var sabInfo = null;
@@ -569,7 +569,7 @@ function dcBottomBarOffset(self) {
             if (!mine) {
                 return ""
             }
-            return i.Status === 2 ? '<div class="dcCapQ avail">✓ ' + t('btn.available') + "</div>" : '<div class="dcCapQ req">' + t('channel.requested_2') + "</div>"
+            return i.Status === 2 ? '<div class="dcCapQ avail">✓ ' + t('btn.available') + "</div>" : i.Status === 4 ? '<div class="dcCapQ req">◐ ' + t('btn.partially_available') + "</div>" : '<div class="dcCapQ req">' + t('channel.requested_2') + "</div>"
         }
 
         function applyQueueToCards() {
@@ -1833,7 +1833,7 @@ function dcBottomBarOffset(self) {
                 list.forEach(function(i) {
                     var o = ownedByTmdb[key(i)];
                     if (o) {
-                        i.Status = 2;
+                        if (i.Type !== "tv") i.Status = 2;
                         embyIds[key(i)] = o.Id;
                         mine.push(i);
                         delete ownedByTmdb[key(i)];
@@ -2367,6 +2367,9 @@ function dcBottomBarOffset(self) {
             } else if (current.Status === 1) {
                 b.textContent = t('channel.requested_2');
                 b.disabled = true
+            } else if (current.Status === 4) {
+                b.textContent = t('btn.partially_available');
+                b.disabled = false
             } else {
                 b.textContent = t('channel.request_2');
                 b.disabled = false
@@ -4035,6 +4038,9 @@ function dcBottomBarOffset(self) {
             }
             if (f.Status === 1) {
                 return '<span class="dcColBadge req" title="' + esc(t('channel.requested_2')) + '">⏳</span>'
+            }
+            if (f.Status === 4) {
+                return '<span class="dcColBadge req" title="' + esc(t('btn.partially_available')) + '">◐</span>'
             }
             return ""
         }

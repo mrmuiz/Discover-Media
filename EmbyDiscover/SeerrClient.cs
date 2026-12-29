@@ -221,7 +221,8 @@ namespace Emby.Plugins.Discover
                 {
                     var text = await GetOk(json, "/media?take=" + take + "&skip=" + (page * take) + "&sort=added", ct).ConfigureAwait(false);
                     var p = json.DeserializeFromString<SeerrMediaPage>(text);
-                    if (p == null || p.results == null || p.results.Count == 0) break;
+                    if (p == null) throw new InvalidOperationException(DiscoverLanguage.T("seerr.unreachable"));
+                    if (p.results == null || p.results.Count == 0) break;
                     all.AddRange(p.results.Where(m => m != null && m.tmdbId > 0));
                     if (p.results.Count < take || (p.pageInfo != null && p.pageInfo.pages <= page + 1)) break;
                 }
@@ -342,7 +343,7 @@ namespace Emby.Plugins.Discover
                                 var text = await GetOk(json, "/user?take=500&skip=" + (page * 500), ct).ConfigureAwait(false);
                                 var p = json.DeserializeFromString<SeerrUserPage>(text);
                                 if (p == null || p.results == null || p.results.Count == 0) break;
-                                foreach (var u in p.results)
+                                foreach (var u in p.results.Where(x => x != null))
                                 {
                                     var k = RequestAccess.Normalize(u.jellyfinUserId);
                                     if (u.id > 0 && k.Length > 0) map[k] = u.id;

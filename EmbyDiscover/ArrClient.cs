@@ -48,6 +48,10 @@ namespace Emby.Plugins.Discover
 
         /// <summary>Serie staat in Sonarr met een deel van de (uitgezonden) afleveringen. Gevuld door GetSeriesStates.</summary>
         public static bool IsPartial(int tmdbId) { lock (_seriesCacheLock) { return _seriesPartial.Contains(tmdbId); } }
+
+        /// <summary>Kaartstatus: 1 aangevraagd, 2 beschikbaar, 4 series die maar deels in de bibliotheek staan.</summary>
+        internal static int CardStatus(bool tv, int tmdbId, bool hasFiles) =>
+            tv && IsPartial(tmdbId) ? 4 : (hasFiles ? 2 : 1);
         private static readonly object _seriesCacheLock = new object();
         private static List<RecentEntry> _movieRecent = new List<RecentEntry>();
         private static List<RecentEntry> _seriesRecent = new List<RecentEntry>();
@@ -260,7 +264,7 @@ namespace Emby.Plugins.Discover
             foreach (var s in list)
             {
                 if (s.tvdbId > 0) tvdbIds.Add(s.tvdbId);
-                if (s.tmdbId > 0) dict[s.tmdbId] = s.statistics != null && s.statistics.episodeFileCount > 0;
+                if (s.tmdbId > 0) dict[s.tmdbId] = s.statistics != null && s.statistics.episodeCount > 0 && s.statistics.episodeFileCount >= s.statistics.episodeCount;
                 if (s.tmdbId > 0 && s.seasons != null)
                 {
                     var byNumber = new Dictionary<int, SonarrSeasonDto>();

@@ -671,7 +671,7 @@ namespace Emby.Plugins.Discover
         {
             int status = 0;
             bool hasFiles;
-            if (states != null && states.TryGetValue(i.id, out hasFiles)) status = hasFiles ? 2 : 1;
+            if (states != null && states.TryGetValue(i.id, out hasFiles)) status = ArrClient.CardStatus(tv, i.id, hasFiles);
             var date = tv ? i.first_air_date : i.release_date;
             int year = 0;
             if (!string.IsNullOrEmpty(date) && date.Length >= 4) int.TryParse(date.Substring(0, 4), out year);

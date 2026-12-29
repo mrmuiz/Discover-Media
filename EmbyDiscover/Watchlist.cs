@@ -113,7 +113,7 @@ namespace Emby.Plugins.Discover
                 {
                     var states = i.Type == "tv" ? ts : ms;
                     bool hasFiles;
-                    int st = states.TryGetValue(i.TmdbId, out hasFiles) ? (hasFiles ? 2 : 1) : 0;
+                    int st = states.TryGetValue(i.TmdbId, out hasFiles) ? ArrClient.CardStatus(i.Type == "tv", i.TmdbId, hasFiles) : 0;
                     copy.Items.Add(new DiscoverItemDto
                     {
                         TmdbId = i.TmdbId, Type = i.Type, Title = i.Title, Year = i.Year, Poster = i.Poster, Backdrop = i.Backdrop,

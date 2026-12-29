@@ -261,7 +261,7 @@ namespace Emby.Plugins.Discover
             TmdbExtra extra = await extraTask.ConfigureAwait(false);
             int status = 0;
             bool hasFiles;
-            if (states.TryGetValue(tmdbId, out hasFiles)) status = hasFiles ? 2 : 1;
+            if (states.TryGetValue(tmdbId, out hasFiles)) status = ArrClient.CardStatus(tv, tmdbId, hasFiles);
 
             var infoLines = InfoText.Lines(t, extra, tv, false);
             string info = infoLines.Count > 0 ? string.Join("\n", infoLines) : null;
@@ -271,7 +271,7 @@ namespace Emby.Plugins.Discover
             if (extra != null) PrewarmCard(t, extra, tv, status == 2);
 
             string action;
-            if (status == 2 && tv && ArrClient.IsPartial(tmdbId))
+            if (status == 4)
                 action = DiscoverLanguage.T("channel.u2713_partially_available_some_episodes");
             else if (status == 2)
                 action = DiscoverLanguage.T("channel.u2713_this_title_is_already_available_in");

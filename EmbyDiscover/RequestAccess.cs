@@ -19,9 +19,9 @@ namespace Emby.Plugins.Discover
         internal static bool IsAllowed(object userId)
         {
             var key = Normalize(userId);
-            if (key.Length == 0) return true;
             var blocked = Plugin.GetCurrentConfiguration().BlockedUserIds ?? "";
             if (blocked.Length == 0) return true;
+            if (key.Length == 0) return false;
             return !blocked.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)
                 .Any(b => Normalize(b) == key);
         }

@@ -35,6 +35,7 @@
   "arr.sonarr_is_not_configured": "Sonarr is niet ingesteld.",
   "btn.aired": "Uitgezonden",
   "btn.available": "Beschikbaar",
+  "btn.partially_available": "Deels beschikbaar",
   "btn.cancel_request": "Annuleren",
   "btn.cast": "Cast",
   "btn.choose_which_seasons_to_request": "Kies welke seizoenen je wilt aanvragen.",

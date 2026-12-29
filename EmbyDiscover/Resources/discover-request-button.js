@@ -5,7 +5,7 @@
     'use strict';
     // Versie op één plek. tools/check-jsversion.py bewaakt dat DC_VER gelijk is aan <Version> in de csproj,
     // zodat dit nummer (dat hieronder ook het herinjectie-slot is) nooit achterloopt op een release.
-    var DC_VER = '1.4.2.47';
+    var DC_VER = '1.4.2.48';
     var DC_DATE = '2026-12-18';
     if (window.__discoverRequestButtonVersion === DC_VER) { return; }
     if (window.__discoverRequestButton) {
@@ -892,6 +892,7 @@
         if (!info.Found) { setLabel(btn, t('btn.not_found'), 'help_outline'); btn.disabled = true; }
         else if (info.Status === 2) { setLabel(btn, t('btn.available'), 'check'); btn.disabled = true; }
         else if (info.Status === 1) { setLabel(btn, t('channel.requested_2'), 'check'); btn.disabled = true; }
+        else if (info.Status === 4) { setLabel(btn, t('btn.partially_available'), 'timelapse'); btn.disabled = false; }
         else { setLabel(btn, t('channel.request_2'), 'add'); btn.disabled = false; }
     }
 
@@ -2096,6 +2097,7 @@
 
     function rowStatusText(st) {
         return st === 2 ? t('btn.available') :
+            st === 4 ? t('btn.partially_available') :
             st === 1 ? t('channel.requested_2') :
             t('channel.request_2');
     }

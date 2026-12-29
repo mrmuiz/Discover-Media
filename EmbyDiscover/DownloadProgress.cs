@@ -781,7 +781,7 @@ namespace Emby.Plugins.Discover
                 var states = r.Type == "tv" ? ts : ms;
                 bool hasFiles = false;
                 // 3 = onbekend (Radarr/Sonarr niet bereikbaar), niet "verwijderd".
-                int status = !(r.Type == "tv" ? tsOk : msOk) ? 3 : states.TryGetValue(r.TmdbId, out hasFiles) ? (hasFiles ? 2 : 1) : 0;
+                int status = !(r.Type == "tv" ? tsOk : msOk) ? 3 : states.TryGetValue(r.TmdbId, out hasFiles) ? ArrClient.CardStatus(r.Type == "tv", r.TmdbId, hasFiles) : 0;
                 res.Items.Add(new AdminRequestDto
                 {
                     UserId = r.UserId, Type = r.Type, TmdbId = r.TmdbId, Title = r.Title, Year = r.Year,
@@ -830,7 +830,7 @@ namespace Emby.Plugins.Discover
                     Backdrop = r.Backdrop,
                     Rating = r.Rating,
                     Overview = r.Overview,
-                    Status = hasFiles ? 2 : 1
+                    Status = ArrClient.CardStatus(r.Type == "tv", r.TmdbId, hasFiles)
                 });
                 if (row.Items.Count >= MaxShown) break;
             }
