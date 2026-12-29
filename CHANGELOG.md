@@ -1,3 +1,9 @@
+## Version 1.4.2.51 (beta)
+
+Beta release: tap or pinch to enlarge the poster on phones.
+
+- **Detail popup:** on phones, tap the poster to see it full screen; tap again to go back. Two fingers zoom it up to 4 times.
+
 ## Version 1.4.2.50 (beta)
 
 Beta release: larger poster in the detail popup on phones.
