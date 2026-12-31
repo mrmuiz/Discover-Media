@@ -354,3 +354,4 @@ MIT. The embedded Poppins font is licensed under the SIL Open Font License; see 
 
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. It is not affiliated with Emby, Radarr or Sonarr.
+Discover-Media is not affiliated with any third-party patchers or modified Emby apps
